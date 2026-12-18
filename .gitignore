@@ -1,0 +1,135 @@
+# ═══════════════════════════════════════════════════════════════════════
+# .gitignore — Racine du projet
+# Monorepo : backend/ (Laravel 12) + mobile/ (Flutter) + docs/
+# Règle d'or : ne jamais commiter de secret ni de fichier généré.
+# ═══════════════════════════════════════════════════════════════════════
+
+# ───────────────────────────────────────────────────────────────────────
+# 1. SECRETS ET FICHIERS SENSIBLES (jamais commités)
+# ───────────────────────────────────────────────────────────────────────
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.p12
+*.pfx
+*.keystore
+*.jks
+key.properties
+auth.json
+
+# ───────────────────────────────────────────────────────────────────────
+# 2. BACKEND — Laravel 12
+# ───────────────────────────────────────────────────────────────────────
+/backend/vendor/
+/backend/node_modules/
+/backend/public/build/
+/backend/public/hot
+/backend/public/storage
+/backend/storage/*.key
+/backend/storage/pail/
+/backend/.phpunit.result.cache
+/backend/.phpunit.cache/
+/backend/.phpactor.json
+/backend/Homestead.json
+/backend/Homestead.yaml
+/backend/npm-debug.log
+/backend/yarn-error.log
+/backend/.env
+/backend/.env.backup
+/backend/.env.production
+/backend/.env.local
+/backend/.env.testing
+/backend/bootstrap/cache/*.php
+!/backend/bootstrap/cache/.gitignore
+
+# ───────────────────────────────────────────────────────────────────────
+# 3. MOBILE — Flutter
+# ───────────────────────────────────────────────────────────────────────
+/mobile/.dart_tool/
+/mobile/.flutter-plugins
+/mobile/.flutter-plugins-dependencies
+/mobile/.packages
+/mobile/.pub-cache/
+/mobile/.pub/
+/mobile/build/
+/mobile/doc/api/
+/mobile/app.*.symbols
+/mobile/app.*.map.json
+
+# Flutter — Android
+/mobile/android/.gradle/
+/mobile/android/captures/
+/mobile/android/local.properties
+/mobile/android/key.properties
+/mobile/android/app/debug/
+/mobile/android/app/profile/
+/mobile/android/app/release/
+/mobile/android/app/*.keystore
+/mobile/android/app/*.jks
+
+# Flutter — iOS
+/mobile/ios/Pods/
+/mobile/ios/.symlinks/
+/mobile/ios/Flutter/ephemeral/
+/mobile/ios/Flutter/Generated.xcconfig
+/mobile/ios/Flutter/flutter_export_environment.sh
+/mobile/ios/Flutter/App.framework/
+/mobile/ios/Flutter/Flutter.framework/
+/mobile/ios/Runner/GeneratedPluginRegistrant.h
+/mobile/ios/Runner/GeneratedPluginRegistrant.m
+/mobile/ios/Runner/GeneratedPluginRegistrant.swift
+/mobile/ios/xcuserdata/
+/mobile/ios/DerivedData/
+
+# Flutter — macOS
+/mobile/macos/Pods/
+/mobile/macos/Flutter/ephemeral/
+
+# Flutter — Windows
+/mobile/windows/flutter/ephemeral/
+
+# Flutter — Linux
+/mobile/linux/flutter/ephemeral/
+
+# ───────────────────────────────────────────────────────────────────────
+# 4. DOCUMENTATION — docs/
+# ───────────────────────────────────────────────────────────────────────
+/docs/.obsidian/
+/docs/.trash/
+/docs/.DS_Store
+
+# ───────────────────────────────────────────────────────────────────────
+# 5. ÉDITEURS ET IDE
+# ───────────────────────────────────────────────────────────────────────
+.idea/
+.vscode/
+*.iml
+*.ipr
+*.iws
+*.swp
+*.swo
+*~
+/.fleet/
+/.history/
+/.buildlog/
+
+# ───────────────────────────────────────────────────────────────────────
+# 6. SYSTÈMES D'EXPLOITATION
+# ───────────────────────────────────────────────────────────────────────
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# ───────────────────────────────────────────────────────────────────────
+# 7. DIVERS
+# ───────────────────────────────────────────────────────────────────────
+*.log
+!docs/*.log
