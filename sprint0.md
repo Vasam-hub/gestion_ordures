@@ -78,7 +78,23 @@ Toutes les cases cochées sauf « tests manuels de la fonctionnalité » : le re
 est vérifié juste après l'ouverture de la PR (Chrome puis émulateur Android).
 
 
-### Parties M1, M3 et D
+### Parties M1
+## Ce qui a été fait
+- 7 migrations dans l'ordre du MLD : organisations, users (modifiée), zones, poubelles, signalements, zone_collecteur, audit_logs.
+- 2 enums : RoleUtilisateur (citoyen, collecteur, gestionnaire) et StatutSignalement (en_attente, en_cours, collecte).
+- 6 modèles Eloquent avec $fillable explicite, casts et relations : User, Organisation, Zone, Poubelle, Signalement, AuditLog.
+- Middleware RoleMiddleware (alias `role`) enregistré dans bootstrap/app.php.
+
+## Comment tester
+1. `cd backend && composer install`
+2. `php artisan migrate:fresh` : les 10 migrations passent sur une base vierge.
+3. `php artisan route:list` : la route `api/user` apparaît.
+4. `php artisan tinker` : les modèles se chargent et les relations s'exécutent.
+
+## À lire avant de merger
+- **Après le merge, chaque membre doit lancer `php artisan migrate:fresh --seed`** : la migration `users` standard a été modifiée (D12, MLD) et la table `organisations` a été ajoutée.
+- **@D (seeders)** : `role`, `organisation_id`, `actif` et `last_login_at` ne sont volontairement pas dans le `$fillable` de `User` (RM-22). Dans les seeders, assigne-les explicitement (`$user->role = RoleUtilisateur::Gestionnaire`) ou utilise `forceFill([...])`. Il faut au moins 2 gestionnaires (D4), 2 collecteurs et 3 citoyens.
+- Les enums sont en VARCHAR + cast PHP, jamais en ENUM MySQL (MLD).
 
 À compléter par chacun au point de fin de sprint.
 
