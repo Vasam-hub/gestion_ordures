@@ -10,7 +10,7 @@ Route::get('/', function () {
 
 Route::middleware('guest')->group(function (): void {
     Route::get('/login', [AuthController::class, 'showLogin'])
-        ->name('login.show');
+        ->name('login');
 
     Route::post('/login', [AuthController::class, 'login'])
         ->name('login.store');
