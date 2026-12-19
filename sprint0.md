@@ -78,6 +78,31 @@ Toutes les cases cochées sauf « tests manuels de la fonctionnalité » : le re
 est vérifié juste après l'ouverture de la PR (Chrome puis émulateur Android).
 
 
-### Parties M1, M3 et D
+### Parties M1
+## Ce qui a été fait
+- 7 migrations dans l'ordre du MLD : organisations, users (modifiée), zones, poubelles, signalements, zone_collecteur, audit_logs.
+- 2 enums : RoleUtilisateur (citoyen, collecteur, gestionnaire) et StatutSignalement (en_attente, en_cours, collecte).
+- 6 modèles Eloquent avec $fillable explicite, casts et relations : User, Organisation, Zone, Poubelle, Signalement, AuditLog.
+- Middleware RoleMiddleware (alias `role`) enregistré dans bootstrap/app.php.
 
-À compléter par chacun au point de fin de sprint.
+## Comment tester
+1. `cd backend && composer install`
+2. `php artisan migrate:fresh` : les 10 migrations passent sur une base vierge.
+3. `php artisan route:list` : la route `api/user` apparaît.
+4. `php artisan tinker` : les modèles se chargent et les relations s'exécutent.
+
+## À lire avant de merger
+- **Après le merge, chaque membre doit lancer `php artisan migrate:fresh --seed`** : la migration `users` standard a été modifiée (D12, MLD) et la table `organisations` a été ajoutée.
+- **@D (seeders)** : `role`, `organisation_id`, `actif` et `last_login_at` ne sont volontairement pas dans le `$fillable` de `User` (RM-22). Dans les seeders, assigne-les explicitement (`$user->role = RoleUtilisateur::Gestionnaire`) ou utilise `forceFill([...])`. Il faut au moins 2 gestionnaires (D4), 2 collecteurs et 3 citoyens.
+- Les enums sont en VARCHAR + cast PHP, jamais en ENUM MySQL (MLD).
+
+## Limites connues
+- Pas de Policies, de contrôleurs ni de Form Requests : c'est le Sprint 1.
+- `routes/api.php` n'est pas modifié : le middleware `role` est enregistré mais pas encore utilisé.
+- Pas de contrainte CHECK sur latitude/longitude : validation applicative (RM-17).
+- La table `poubelles` et le modèle `Poubelle` sont créés mais la fonctionnalité reste Could.
+
+## Références
+- Règles métier : RM-01, RM-02, RM-03, RM-06, RM-07, RM-08, RM-11, RM-12, RM-13, RM-14, RM-18, RM-22
+- Décisions : D3, D4, D5, D12, D17
+- Documents : 05_MCD_MLD.md, 04_RBAC.md, 07_ARCHITECTURE.md
