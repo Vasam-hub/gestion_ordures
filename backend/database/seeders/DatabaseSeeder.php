@@ -2,24 +2,25 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
+/**
+ * Point d'entrée des seeders de démonstration (Sprint 0).
+ *
+ * L'ordre est important à cause des clés étrangères :
+ * organisations et zones d'abord, puis les utilisateurs
+ * (rattachés aux organisations et affectés aux zones),
+ * puis les signalements (qui référencent zones et utilisateurs).
+ */
 class DatabaseSeeder extends Seeder
 {
-    use WithoutModelEvents;
-
-    /**
-     * Seed the application's database.
-     */
     public function run(): void
     {
-        // User::factory(10)->create();
-
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
+        $this->call([
+            OrganisationSeeder::class,
+            ZoneSeeder::class,
+            UserSeeder::class,
+            SignalementSeeder::class,
         ]);
     }
 }
