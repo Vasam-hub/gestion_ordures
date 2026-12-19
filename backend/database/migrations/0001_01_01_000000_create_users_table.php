@@ -11,14 +11,31 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('users', function (Blueprint $table) {
+               Schema::create('users', function (Blueprint $table) {
             $table->id();
-            $table->string('name');
-            $table->string('email')->unique();
+            $table->string('name', 100);
+            // Unicité insensible à la casse grâce à utf8mb4_unicode_ci (RM-08).
+            $table->string('email', 150)->unique();
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
             $table->rememberToken();
+            // VARCHAR et non ENUM : le cast PHP RoleUtilisateur porte les valeurs
+            // (citoyen, collecteur, gestionnaire).
+            $table->string('role', 20)->default('citoyen');
+            // SET NULL : une organisation supprimée ne supprime pas ses utilisateurs.
+            // MySQL crée l'index de cette clé étrangère automatiquement.
+            $table->foreignId('organisation_id')
+                ->nullable()
+                ->constrained('organisations')
+                ->nullOnDelete();
+            $table->boolean('actif')->default(true);
+            $table->timestamp('last_login_at')->nullable();
+            $table->softDeletes();
             $table->timestamps();
+
+            $table->index('role');
+            $table->index('actif');
+            $table->index('deleted_at');
         });
 
         Schema::create('password_reset_tokens', function (Blueprint $table) {
