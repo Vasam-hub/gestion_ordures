@@ -106,3 +106,34 @@ est vérifié juste après l'ouverture de la PR (Chrome puis émulateur Android)
 - Règles métier : RM-01, RM-02, RM-03, RM-06, RM-07, RM-08, RM-11, RM-12, RM-13, RM-14, RM-18, RM-22
 - Décisions : D3, D4, D5, D12, D17
 - Documents : 05_MCD_MLD.md, 04_RBAC.md, 07_ARCHITECTURE.md
+
+### Parties M3
+
+## Ce qui a été fait
+- Tokens CSS du dashboard dans `backend/public/css/tokens.css`.
+- Styles des composants dans `backend/public/css/dashboard.css`, exclusivement avec les variables CSS.
+- Routes web de connexion, déconnexion et dashboard.
+- Contrôleur de connexion par session Laravel.
+- Layout Blade, page `/login` et page `/dashboard` vide.
+
+## Comment tester
+1. `cd backend && composer install`
+2. `php artisan route:list --path=login`
+3. `php artisan route:list --path=dashboard`
+4. `php artisan route:list --path=logout`
+5. `php artisan test`
+6. Lancer `php artisan serve`, puis ouvrir `http://127.0.0.1:8000/login`.
+
+Résultat attendu : la page de connexion s'affiche. Après le merge de M1 et D,
+tester `admin@test.com / password` et vérifier la redirection vers
+`/dashboard`.
+
+
+## Limites connues
+- La page `/dashboard` est volontairement vide au Sprint 0.
+- La connexion complète dépend du merge des modèles M1 et des seeders D.
+
+## Références
+- Décisions : D10, ADR-04
+- Documents : 12_DESIGN_SYSTEM.md, 04_RBAC.md, 07_ARCHITECTURE.md,
+  06_CONTRAT_API.md
