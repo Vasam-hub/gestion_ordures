@@ -81,3 +81,57 @@ est vérifié juste après l'ouverture de la PR (Chrome puis émulateur Android)
 ### Parties M1, M3 et D
 
 À compléter par chacun au point de fin de sprint.
+
+
+
+---
+
+### Partie D — Seeders (assurée par le dev  M2 en remplacement, dev D indisponible)
+
+#### Ce qui est livré
+
+- 5 seeders écrits contre le MLD et les enums de M1 (`RoleUtilisateur`, `StatutSignalement`) :
+  - `DatabaseSeeder` (point d'entrée, appel des 4 autres dans l'ordre).
+  - `OrganisationSeeder` : 2 organisations (`Mairie de Cotonou` type mairie, `PME Collecte Plus` type entreprise).
+  - `ZoneSeeder` : 3 zones (`Zone A`, `Zone B`, `Zone C`), noms uniques.
+  - `UserSeeder` : 1 gestionnaire, 2 collecteurs, 3 citoyens, avec affectation des collecteurs aux zones via le pivot `zone_collecteur`.
+  - `SignalementSeeder` : 10 signalements répartis sur les 3 zones (5 `en_attente`, 3 `en_cours`, 2 `collecte` avec `collecte_par` et `collecte_at` renseignés).
+- Mots de passe affectés en clair (`'password'`), hachés automatiquement par le cast `hashed` du modèle `User`.
+- Affectation des collecteurs aux zones via `$user->zones()->attach()` (RM-06).
+- Signalements `collecte` cohérents avec RM-11 (collecteur affecté à la zone, horodatage postérieur à la création).
+- `php artisan migrate:fresh --seed` OK, 10 migrations + 4 seeders sans erreur.
+
+#### Ce qui est abandonné ou reporté
+
+- Collection Postman : Sprint 1.
+- README à la racine : Sprint 1.
+- Vues zones et users (périmètre D du Sprint 1 et 2) : reportées.
+- Diagrammes UML (owner D) : déjà à jour, aucune modification nécessaire au Sprint 0.
+
+#### Écarts par rapport au plan
+
+- **D indisponible au Sprint 0.** Le périmètre seeders est assuré par M2 en remplacement, conformément au mécanisme de réassignation de D16 (flexibilité d'équipe). L'owner D reprendra son périmètre (Postman, README, vues zones) dès que disponible.
+- **Citoyens non rattachés à une organisation.** Le doc Sprint 0 indiquait `citoyen1`/`citoyen2` rattachés à la Mairie et `citoyen3` à PME. Décision prise en cours de sprint : les citoyens (ménages, D3) ne sont pas rattachés à une organisation, cohérent avec D5 (le champ `organisation_id` existe mais le filtrage UI est Should) et avec la réalité métier. Aucune organisation n'est laissée orpheline : la Mairie et PME existent, rattachent le gestionnaire et les collecteurs.
+- **Gestionnaire rattaché à PME Collecte Plus** (au lieu de Mairie de Cotonou comme indiqué dans le doc Sprint 0). Décision de l'équipe, sans impact fonctionnel au Sprint 0.
+- **Hashage par le cast `hashed` du modèle**, pas par `Hash::make()` explicite. Le modèle `User` de M1 porte le cast `hashed`, donc l'assignation directe est la méthode recommandée par Laravel. Évite le double hashage.
+- **Commits regroupés par bloc logique** (2 commits de code : feat + chore, puis 1 commit docs) au lieu de micro-commits, conforme à CONTRIBUTING.
+
+#### Bugs connus
+
+- Aucun. `migrate:fresh --seed` passe, tous les compteurs sont conformes.
+- Les 3 citoyens n'ont pas d'`organisation_id` : voulu (voir écarts), pas un bug.
+- Le gestionnaire est rattaché à PME Collecte Plus : voulu (voir écarts), pas un bug.
+
+#### Leçons pour le sprint suivant
+
+- **Écrire les seeders contre le MLD, pas contre les migrations.** Le MLD est le contrat figé ; les migrations peuvent être ajustées par M1 sans casser les seeders tant que les colonnes restent conformes.
+- **Utiliser le cast `hashed` du modèle** plutôt que `Hash::make()` explicite : plus idiomatique, évite les erreurs de double hashage.
+- **Créer les enums PHP (`RoleUtilisateur`, `StatutSignalement`) avant les seeders.** Les seeders dépendent de ces enums pour assigner les rôles et statuts de manière type-safe.
+- **Tester le pivot `zone_collecteur`** avec `DB::table('zone_collecteur')->count()` en plus des compteurs de modèles : c'est la seule façon de vérifier que les collecteurs voient bien les signalements de leurs zones.
+- **Documenter les décisions d'écart** (citoyens sans organisation, gestionnaire dans PME) dans le journal de clôture pour traçabilité.
+
+---
+
+
+
+
