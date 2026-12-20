@@ -12,8 +12,19 @@
         <aside class="sidebar" aria-label="Navigation principale">
             <p class="sidebar-brand">Gestion des ordures</p>
             <nav class="sidebar-nav">
-                <a class="sidebar-link is-active" href="{{ route('dashboard') }}" aria-current="page">
+                <a
+                    class="sidebar-link {{ request()->routeIs('dashboard') ? 'is-active' : '' }}"
+                    href="{{ route('dashboard') }}"
+                    @if(request()->routeIs('dashboard')) aria-current="page" @endif
+                >
                     Dashboard
+                </a>
+                <a
+                    class="sidebar-link {{ request()->routeIs('dashboard.zones.*') ? 'is-active' : '' }}"
+                    href="{{ route('dashboard.zones.index') }}"
+                    @if(request()->routeIs('dashboard.zones.*')) aria-current="page" @endif
+                >
+                    Zones
                 </a>
             </nav>
         </aside>
