@@ -334,99 +334,111 @@ class _CitizenHomeScreenState extends State<CitizenHomeScreen> {
         ],
       ),
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(AppTokens.space4),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text('Nouveau signalement', style: theme.textTheme.titleLarge),
-              const SizedBox(height: AppTokens.space4),
-
-              if (_errorMessage != null) ...[
-                Container(
-                  padding: const EdgeInsets.all(AppTokens.space3),
-                  decoration: BoxDecoration(
-                    color: AppTokens.feedbackErrorBg,
-                    borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+        // Alignement en haut et non centré verticalement : le contenu de cet
+        // écran grandit vers le bas (formulaire puis liste), il doit rester
+        // ancré en haut. Largeur plafonnée comme les écrans d'authentification.
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: AppTokens.formMaxWidth),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(AppTokens.space4),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    'Nouveau signalement',
+                    style: theme.textTheme.titleLarge,
                   ),
-                  child: Text(
-                    _errorMessage!,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: AppTokens.feedbackErrorText,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: AppTokens.space3),
-              ],
+                  const SizedBox(height: AppTokens.space4),
 
-              DropdownButtonFormField<Zone>(
-                key: _zoneFieldKey,
-                items: _zones
-                    .map(
-                      (zone) => DropdownMenuItem<Zone>(
-                        value: zone,
-                        child: Text(zone.nom),
+                  if (_errorMessage != null) ...[
+                    Container(
+                      padding: const EdgeInsets.all(AppTokens.space3),
+                      decoration: BoxDecoration(
+                        color: AppTokens.feedbackErrorBg,
+                        borderRadius: BorderRadius.circular(AppTokens.radiusMd),
                       ),
-                    )
-                    .toList(),
-                onChanged: (_isLoadingSubmit || _isLoadingZones)
-                    ? null
-                    : (zone) {
-                        setState(() {
-                          _selectedZoneId = zone?.id;
-                        });
-                      },
-                decoration: InputDecoration(
-                  labelText: 'Zone',
-                  hintText: 'Sélectionnez une zone',
-                  errorText: _fieldErrors['zone_id'],
-                  suffixIcon: _isLoadingZones
-                      ? const Padding(
-                          padding: EdgeInsets.all(AppTokens.space3),
-                          child: SizedBox(
-                            width: AppTokens.iconSm,
-                            height: AppTokens.iconSm,
-                            child: CircularProgressIndicator(),
+                      child: Text(
+                        _errorMessage!,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: AppTokens.feedbackErrorText,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: AppTokens.space3),
+                  ],
+
+                  DropdownButtonFormField<Zone>(
+                    key: _zoneFieldKey,
+                    items: _zones
+                        .map(
+                          (zone) => DropdownMenuItem<Zone>(
+                            value: zone,
+                            child: Text(zone.nom),
                           ),
                         )
-                      : null,
-                ),
-                isExpanded: true,
-              ),
-              const SizedBox(height: AppTokens.space3),
+                        .toList(),
+                    onChanged: (_isLoadingSubmit || _isLoadingZones)
+                        ? null
+                        : (zone) {
+                            setState(() {
+                              _selectedZoneId = zone?.id;
+                            });
+                          },
+                    decoration: InputDecoration(
+                      labelText: 'Zone',
+                      hintText: 'Sélectionnez une zone',
+                      errorText: _fieldErrors['zone_id'],
+                      suffixIcon: _isLoadingZones
+                          ? const Padding(
+                              padding: EdgeInsets.all(AppTokens.space3),
+                              child: SizedBox(
+                                width: AppTokens.iconSm,
+                                height: AppTokens.iconSm,
+                                child: CircularProgressIndicator(),
+                              ),
+                            )
+                          : null,
+                    ),
+                    isExpanded: true,
+                  ),
+                  const SizedBox(height: AppTokens.space3),
 
-              TextFormField(
-                controller: _descriptionController,
-                minLines: 3,
-                maxLines: 3,
-                enabled: !_isLoadingSubmit,
-                decoration: InputDecoration(
-                  labelText: 'Description',
-                  hintText: 'Décrivez la situation (facultatif)',
-                  errorText: _fieldErrors['description'],
-                ),
-              ),
-              const SizedBox(height: AppTokens.space4),
+                  TextFormField(
+                    controller: _descriptionController,
+                    minLines: 3,
+                    maxLines: 3,
+                    enabled: !_isLoadingSubmit,
+                    decoration: InputDecoration(
+                      labelText: 'Description',
+                      hintText: 'Décrivez la situation (facultatif)',
+                      errorText: _fieldErrors['description'],
+                    ),
+                  ),
+                  const SizedBox(height: AppTokens.space4),
 
-              // Seul élément Bleu Roi de l'écran (P3).
-              FilledButton(
-                onPressed: (_isLoadingSubmit || _selectedZoneId == null)
-                    ? null
-                    : _submitSignalement,
-                child: _isLoadingSubmit
-                    ? const SizedBox(
-                        width: AppTokens.iconMd,
-                        height: AppTokens.iconMd,
-                        child: CircularProgressIndicator(),
-                      )
-                    : const Text('Signaler'),
-              ),
-              const SizedBox(height: AppTokens.space6),
+                  // Seul élément Bleu Roi de l'écran (P3).
+                  FilledButton(
+                    onPressed: (_isLoadingSubmit || _selectedZoneId == null)
+                        ? null
+                        : _submitSignalement,
+                    child: _isLoadingSubmit
+                        ? const SizedBox(
+                            width: AppTokens.iconMd,
+                            height: AppTokens.iconMd,
+                            child: CircularProgressIndicator(),
+                          )
+                        : const Text('Signaler'),
+                  ),
+                  const SizedBox(height: AppTokens.space6),
 
-              Text('Mes signalements', style: theme.textTheme.titleLarge),
-              const SizedBox(height: AppTokens.space4),
-              _buildListeSection(),
-            ],
+                  Text('Mes signalements', style: theme.textTheme.titleLarge),
+                  const SizedBox(height: AppTokens.space4),
+                  _buildListeSection(),
+                ],
+              ),
+            ),
           ),
         ),
       ),
