@@ -100,6 +100,11 @@ class AppTokens {
   static const double lineHeightBody = 1.5;
   static const double lineHeightTitle = 1.2;
 
+  // ── Tailles d'icônes (§2.4) ──
+  static const double iconSm = 16; // inline dans un badge
+  static const double iconMd = 20; // bouton, champ
+  static const double iconLg = 24; // navigation, en-tête
+
   // ── Mouvement (§3.5) ──
   static const Duration motionFast = Duration(milliseconds: 100);
   static const Duration motionNormal = Duration(milliseconds: 200);
