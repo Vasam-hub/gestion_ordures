@@ -158,15 +158,20 @@ class _CitizenHomeScreenState extends State<CitizenHomeScreen> {
     );
   }
 
-  /// Nom de zone affiché : celui de l'API si présent, sinon retrouvé dans la
-  /// liste chargée (l'API peut ne pas inclure la relation sur un POST).
+  /// Nom de zone affiché : libellé de l'API si présent, sinon retrouvé dans la
+  /// liste chargée, sinon repli explicite (P7 : jamais d'affichage vide).
   String _zoneLabel(Signalement signalement) {
     final nom = signalement.zoneNom;
     if (nom != null && nom.isNotEmpty) return nom;
-    for (final zone in _zones) {
-      if (zone.id == signalement.zoneId) return zone.nom;
+
+    final zoneId = signalement.zoneId;
+    if (zoneId != null) {
+      for (final zone in _zones) {
+        if (zone.id == zoneId) return zone.nom;
+      }
+      return 'Zone $zoneId';
     }
-    return 'Zone ${signalement.zoneId}';
+    return 'Zone inconnue';
   }
 
   String _formatRelativeDate(DateTime date) {

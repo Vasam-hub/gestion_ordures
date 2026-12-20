@@ -85,12 +85,12 @@ class AuthService {
 
   /// Récupère l'utilisateur courant à partir du token stocké.
   ///
-  /// Utilisé au démarrage de l'app (main.dart) pour restaurer la session.
-  /// Lève [AuthException] (401) si le token est expiré ou invalide → main.dart
-  /// redirige alors vers LoginScreen.
+  /// GET /api/me renvoie une JsonResource : Laravel enveloppe directement les
+  /// champs de l'utilisateur dans "data". Il n'y a pas de sous-clé "user"
+  /// (contrairement à /login et /register qui construisent leur envelope).
   Future<User> me() async {
     final response = await _client.get('/me');
-    final userJson = response['data']['user'] as Map<String, dynamic>;
+    final userJson = response['data'] as Map<String, dynamic>;
     return User.fromJson(userJson);
   }
 

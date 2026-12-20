@@ -1,11 +1,16 @@
 import 'enums.dart';
 
-/// Modèle du signalement, mappé sur la table `signalements` du MLD.
+/// Modèle du signalement, aligné sur SignalementResource de l'API.
+///
+/// L'API n'expose pas zone_id / citoyen_id à plat : les identifiants et les
+/// libellés viennent des relations imbriquées `zone` et `citoyen`, présentes
+/// seulement si le contrôleur les charge (whenLoaded). Ces champs sont donc
+/// nullables, et le parsing tolère les deux formes.
 class Signalement {
   final int id;
-  final int zoneId;
+  final int? zoneId;
   final String? zoneNom;
-  final int citoyenId;
+  final int? citoyenId;
   final String? citoyenNom;
   final String? description;
   final StatutSignalement statut;
@@ -18,9 +23,9 @@ class Signalement {
 
   const Signalement({
     required this.id,
-    required this.zoneId,
+    this.zoneId,
     this.zoneNom,
-    required this.citoyenId,
+    this.citoyenId,
     this.citoyenNom,
     this.description,
     required this.statut,
@@ -33,27 +38,30 @@ class Signalement {
   });
 
   factory Signalement.fromJson(Map<String, dynamic> json) {
-    // Gestion robuste : si l'API renvoie un objet 'zone' ou 'citoyen', on extrait le nom.
-    // Sinon, on cherche les champs plats 'zone_nom' / 'citoyen_nom'.
-    final zoneData = json['zone'] as Map<String, dynamic>?;
-    final citoyenData = json['citoyen'] as Map<String, dynamic>?;
+    final zoneRaw = json['zone'];
+    final citoyenRaw = json['citoyen'];
+    final zoneMap = zoneRaw is Map ? zoneRaw : null;
+    final citoyenMap = citoyenRaw is Map ? citoyenRaw : null;
 
     return Signalement(
       id: json['id'] as int,
-      zoneId: json['zone_id'] as int,
-      zoneNom: json['zone_nom'] as String? ?? zoneData?['nom'] as String?,
-      citoyenId: json['citoyen_id'] as int,
+      // Champ plat s'il existe, sinon identifiant de la relation chargée.
+      zoneId: (json['zone_id'] as int?) ?? (zoneMap?['id'] as int?),
+      zoneNom: (json['zone_nom'] as String?) ?? (zoneMap?['nom'] as String?),
+      citoyenId: (json['citoyen_id'] as int?) ?? (citoyenMap?['id'] as int?),
       citoyenNom:
-          json['citoyen_nom'] as String? ?? citoyenData?['name'] as String?,
+          (json['citoyen_nom'] as String?) ?? (citoyenMap?['name'] as String?),
       description: json['description'] as String?,
-      statut: StatutSignalement.fromString(json['statut'] as String),
-      // Conversion sécurisée num -> double (évite le crash si l'API renvoie 0 au lieu de 0.0)
+      statut: StatutSignalement.fromString(
+        json['statut'] as String? ?? StatutSignalement.enAttente.apiValue,
+      ),
+      // L'API renvoie des nombres JSON ; num? couvre int et double.
       latitude: (json['latitude'] as num?)?.toDouble(),
       longitude: (json['longitude'] as num?)?.toDouble(),
       collectePar: json['collecte_par'] as int?,
-      collecteAt: json['collecte_at'] != null
-          ? DateTime.parse(json['collecte_at'] as String)
-          : null,
+      collecteAt: json['collecte_at'] == null
+          ? null
+          : DateTime.parse(json['collecte_at'] as String),
       createdAt: DateTime.parse(json['created_at'] as String),
       updatedAt: DateTime.parse(json['updated_at'] as String),
     );
@@ -65,7 +73,7 @@ class Signalement {
       'zone_id': zoneId,
       'citoyen_id': citoyenId,
       'description': description,
-      'statut': statut.toString(),
+      'statut': statut.apiValue,
       'latitude': latitude,
       'longitude': longitude,
       'collecte_par': collectePar,

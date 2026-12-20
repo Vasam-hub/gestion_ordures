@@ -41,19 +41,18 @@ class SignalementService {
     return Signalement.fromJson(signalementJson);
   }
 
-  /// Récupère la liste des signalements du citoyen connecté.
+  /// Récupère les signalements du citoyen connecté.
   ///
-  /// [statut] permet de filtrer par statut (ex: 'en_attente', 'en_cours', 'collecte').
-  /// [sort] permet de trier (ex: 'created_at:asc' pour US-10).
-  ///
-  /// Lève [AuthException] (401) si le token est invalide.
+  /// L'API expose `GET /api/signalements` : le filtrage par auteur est fait
+  /// côté serveur selon le rôle (RM-02, US-03). Il n'existe pas de route
+  /// `/signalements/mine` — le nom de cette méthode exprime l'intention,
+  /// pas le chemin de l'endpoint.
   Future<List<Signalement>> listMine({String? statut, String? sort}) async {
     final query = <String, String>{};
-
     if (statut != null) query['statut'] = statut;
     if (sort != null) query['sort'] = sort;
 
-    final response = await _client.get('/signalements/mine', query: query);
+    final response = await _client.get('/signalements', query: query);
     final signalementsJson = response['data'] as List<dynamic>;
     return signalementsJson
         .map((json) => Signalement.fromJson(json as Map<String, dynamic>))
