@@ -57,6 +57,7 @@
   tokens sans revue M2.
 - Vérifier la configuration des sessions avant les tests manuels.
 
+
 ## Ce qui a été fait
 
 Sprint 1 M3 — CRUD zones côté dashboard Blade :
@@ -162,4 +163,187 @@ Résultat attendu : accès refusé par le middleware `role:gestionnaire`.
 - [x] Compilation Blade réussie.
 - [x] Aucun hex/rgb ajouté dans les vues.
 - [ ] Validation finale sur une base fraîche après `migrate:fresh --seed`.
+- [ ] PR relue puis mergée sur `develop`.
+
+
+
+
+
+
+## Journal de clôture M2 — Application mobile Flutter
+
+### Ce qui est livré
+
+- Écran de connexion (`login_screen.dart`) avec email et mot de passe.
+- Écran d'inscription (`register_screen.dart`) avec nom, email et mot de passe.
+- Déconnexion avec redirection vers l'écran de connexion.
+- Écran citoyen (`citizen_home_screen.dart`) : formulaire de signalement et liste « Mes signalements ».
+- Sélecteur de zone dans une liste prédéfinie (US-02, US-09).
+- Champ description facultatif multiligne (3 lignes).
+- Bouton « Signaler » comme seule action primaire de l'écran (P3).
+- Liste des signalements du citoyen connecté avec badge statut (P4).
+- Badge statut : couleur + icône + libellé pour en_attente, en_cours, collecte.
+- Date relative (« il y a 2 h », « il y a 3 j »).
+- États chargement / erreur / vide / contenu (P7).
+- Messages d'erreur clairs avec action corrective.
+- Validation côté client : zone obligatoire avant activation du bouton.
+- Gestion des erreurs API : ValidationException, ForbiddenException, GenericException.
+- Réinitialisation du formulaire après envoi réussi.
+- Configuration Design System : `app_tokens.dart` et `app_theme.dart`.
+- Tokens sémantiques Flutter conformes au Design System §5.2.
+- ThemeData Material 3 dérivée des tokens, aucun `Colors.*` ni `Color(0xFF...)` dans les écrans.
+- Cibles tactiles ≥ 44 px sur les boutons et champs interactifs (P8).
+- Largeur maximale de formulaire 480 px (layout.form.maxWidth).
+- Modèles Dart : `User`, `Zone`, `Signalement`, enums `StatutSignalement` et `RoleUtilisateur`.
+- Services API : `ApiClient`, `AuthService`, `ZoneService`, `SignalementService`.
+- Configuration API : `api_config.dart` avec URL du serveur local.
+
+### Ce qui est abandonné ou reporté
+
+- Écran collecteur (`collector_home_screen.dart`) : fichier créé mais non fonctionnel. Reporté au Sprint 2.
+- Bouton « Prendre en charge » (US-05) : dépend des endpoints API collecteurs non livrés par M1/D.
+- Bouton « Valider la collecte » (US-06) : dépend des endpoints API collecteurs non livrés par M1/D.
+- Liste des signalements par zone collecteur (US-04) : dépend des endpoints API collecteurs.
+- Bouton « Utiliser ma position » (US-14, Should) : reporté au Sprint 2.
+- Bouton « Ouvrir dans Maps » (US-23, Should) : reporté au Sprint 2.
+- Gestion des poubelles (US-21, US-22, Could) : non implémenté.
+- Tests widget automatisés : reportés au Sprint 2.
+- Vérification d'email (US-27, Could) : non implémenté.
+
+### Écarts par rapport au plan
+
+- Le Design System §5.3 prévoit un bouton secondaire « Utiliser ma position » dans le formulaire de signalement. Ce bouton n'a pas été implémenté car la position GPS est facultative (principe géographique) et les endpoints API ne sont pas confirmés pour ce champ.
+- Le Design System §5.3 prévoit une liste de signalements collecteur avec boutons « Prendre en charge » / « Valider la collecte ». Ces écrans ne sont pas fonctionnels car le backend API collecteur n'est pas livré (dépendance M1/D).
+- Les services API utilisent des chemins d'endpoints basés sur 06_CONTRAT_API.md, mais les endpoints collecteurs n'ont pas pu être testés faute de backend opérationnel.
+- Le tri par ancienneté (US-10, Should) n'est pas implémenté côté mobile car le paramètre de tri API doit être confirmé avec M1.
+
+### Bugs connus
+
+- Aucun bug connu sur le périmètre citoyen après tests manuels.
+- La connexion au serveur dépend de l'IP locale du PC configurée dans `api_config.dart`. Si l'IP change, la configuration doit être mise à jour manuellement.
+- Le dropdown de zone affiche un spinner pendant le chargement, mais si le serveur est inaccessible, le message d'erreur global s'affiche sans distinction claire entre erreur réseau et erreur serveur.
+
+### Leçons pour le sprint suivant
+
+- Confirmer les endpoints API avec M1/D avant de coder les services Flutter correspondants.
+- Tester sur émulateur ET sur device physique dès le début du sprint, pas uniquement en fin de sprint.
+- Écrire les tests widget en parallèle du code écran, pas après.
+- Prévoir un fallback réseau explicite (message « serveur inaccessible » vs « erreur de données »).
+- Valider le Design System avec D avant de coder les écrans collecteur pour éviter les allers-retours.
+
+## Ce qui a été fait
+
+Sprint 1 M2 — Application mobile Flutter (périmètre citoyen) :
+
+- Authentification complète : inscription, connexion, déconnexion.
+- Écran citoyen : formulaire de signalement + liste des signalements.
+- Intégration Design System : tokens, thème Material 3, composants conformes.
+- Gestion des états : chargement, erreur, vide, contenu.
+- Gestion des erreurs API avec messages utilisateur clairs.
+- Modèles et services API structurés.
+
+## Comment tester
+
+### Prérequis
+
+1. Backend Laravel démarré sur `http://IP_PC:8000`.
+2. Base de données migrée et seedée : `php artisan migrate:fresh --seed`.
+3. Compte citoyen de démonstration : `citoyen1@test.com / password`.
+4. Configuration `mobile/lib/config/api_config.dart` avec l'IP du PC.
+
+### Test manuel — Inscription et connexion
+
+1. Lancer l'application : `flutter run`.
+2. Sur l'écran de connexion, saisir un mauvais mot de passe.
+3. Vérifier le message d'erreur clair.
+4. S'inscrire avec un nouveau compte.
+5. Vérifier l'auto-login après inscription.
+6. Se déconnecter et se reconnecter avec le compte créé.
+
+Résultat attendu :
+
+- L'inscription crée un compte et connecte automatiquement.
+- La connexion avec de bons identifiants redirige vers l'écran citoyen.
+- Un mauvais mot de passe affiche un message clair sans crash.
+
+### Test manuel — Signalement citoyen
+
+1. Se connecter avec `citoyen1@test.com / password`.
+2. Vérifier que la liste des zones se charge dans le dropdown.
+3. Tenter de valider sans sélectionner de zone.
+4. Vérifier que le bouton « Signaler » est désactivé.
+5. Sélectionner une zone et valider.
+6. Vérifier que le signalement apparaît dans « Mes signalements » avec le badge « En attente ».
+7. Ajouter une description et valider.
+8. Vérifier que la description s'affiche dans la carte du signalement.
+
+Résultat attendu :
+
+- Le formulaire empêche la validation sans zone.
+- Le signalement est créé avec le statut en_attente.
+- La liste se met à jour immédiatement après création.
+- Le badge de statut affiche couleur + icône + libellé.
+
+### Test manuel — États et erreurs
+
+1. Couper le serveur backend.
+2. Rafraîchir l'écran citoyen.
+3. Vérifier le message d'erreur réseau.
+4. Relancer le serveur.
+5. Vérifier que les données se rechargent.
+
+Résultat attendu :
+
+- Un message d'erreur clair s'affiche quand le serveur est inaccessible.
+- L'écran ne crash pas.
+- Les données se rechargent quand le serveur revient.
+
+## Limites connues
+
+- L'écran collecteur (`collector_home_screen.dart`) existe mais n'est pas fonctionnel. Il sera complété au Sprint 2 quand les endpoints API collecteurs seront livrés.
+- Les tests widget ne sont pas écrits. Ils seront ajoutés au Sprint 2.
+- La position GPS (US-14) et le bouton Maps (US-23) ne sont pas implémentés.
+- Le tri par ancienneté des signalements (US-10) n'est pas garanti côté API.
+- L'application nécessite une connexion réseau locale au serveur. Pas de mode hors-ligne (Won't).
+
+## Références
+
+- User stories : US-01, US-02, US-03, US-09.
+- Règles métier : RM-01, RM-02, RM-03, RM-08.
+- Design System : §5.2 (thème Flutter), §5.3 (écrans et composants), §5.4 (accessibilité mobile).
+- Glossaire : rôles citoyen/collecteur/gestionnaire, statuts en_attente/en_cours/collecte.
+- MCD/MLD : tables users, zones, signalements.
+- Décisions : D3 (simplification des rôles), D10 (session Laravel pour dashboard).
+- Documents : 00_CADRAGE.md, 01_GLOSSAIRE.md, 02_REGLES_METIER.md, 03_USER_STORIES.md, 05_MCD_MLD.md, 06_CONTRAT_API.md, 12_DESIGN_SYSTEM.md, DECISIONS.md, CONTRIBUTING.md.
+
+## Revue attendue
+
+- Revue M1 ou D avant merge sur `develop`.
+- Relecture D obligatoire si les tokens ou `app_theme.dart` sont touchés.
+- Validation du Design System par D avant merge.
+
+## Checklist
+
+- [x] Écran de connexion fonctionnel.
+- [x] Écran d'inscription fonctionnel.
+- [x] Déconnexion avec redirection.
+- [x] Formulaire de signalement citoyen.
+- [x] Sélecteur de zone depuis l'API.
+- [x] Champ description facultatif.
+- [x] Bouton « Signaler » comme seule action primaire.
+- [x] Liste des signalements citoyen.
+- [x] Badge statut avec couleur + icône + libellé.
+- [x] Date relative sur les cartes.
+- [x] États chargement / erreur / vide / contenu.
+- [x] Messages d'erreur clairs.
+- [x] Tokens Design System dans `app_tokens.dart`.
+- [x] ThemeData Material 3 dans `app_theme.dart`.
+- [x] Aucun `Colors.*` ni hex en dur dans les écrans.
+- [x] Cibles tactiles ≥ 44 px.
+- [x] Largeur formulaire ≤ 480 px.
+- [x] Modèles Dart conformes au MCD.
+- [x] Services API structurés.
+- [ ] Écran collecteur fonctionnel (reporté Sprint 2).
+- [ ] Tests widget automatisés (reporté Sprint 2).
+- [ ] Validation finale sur device physique.
 - [ ] PR relue puis mergée sur `develop`.
