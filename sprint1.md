@@ -347,3 +347,180 @@ Résultat attendu :
 - [ ] Tests widget automatisés (reporté Sprint 2).
 - [ ] Validation finale sur device physique.
 - [ ] PR relue puis mergée sur `develop`.
+
+
+
+
+
+
+
+
+
+# Sprint 1 — Journal de clôture
+
+**Équipe** : M1 (lead backend), M2 (lead Flutter / PO / SM), M3 (dashboard Blade), D (débutant — périmètre réassigné)
+**Branche** : `feat/mano-auth-zones-signalements`
+**Commit principal** : `e885cd1` (`feat: ajouter les endpoints API auth, zones et signalements du Sprint 1`)
+**Commit CORS** : `40f0de6` (`chore: configurer CORS de développement pour Flutter Web (D19)`)
+
+---
+
+## Ce qui est livré
+
+### Endpoints API (Sprint 1 — 11 routes)
+
+| Méthode | URI | Rôle | Permission |
+|---|---|---|---|
+| POST | `/api/register` | public | — (US-01) |
+| POST | `/api/login` | public | — (US-01) |
+| POST | `/api/logout` | authentifié | — |
+| GET | `/api/me` | authentifié | — |
+| GET | `/api/zones` | tous rôles | `zone.read` |
+| POST | `/api/zones` | gestionnaire | `zone.manage` |
+| PATCH | `/api/zones/{zone}` | gestionnaire | `zone.manage` |
+| DELETE | `/api/zones/{zone}` | gestionnaire | `zone.manage` |
+| GET | `/api/signalements` | périmètre par rôle | `signalement.read.own/zone/all` |
+| GET | `/api/signalements/{signalement}` | périmètre par rôle | `signalement.read.own/zone/all` |
+| POST | `/api/signalements` | citoyen | `signalement.create` |
+
+### Contrôleurs API
+
+- `App\Http\Controllers\Api\AuthController` — `register`, `login`, `logout`, `me`
+- `App\Http\Controllers\Api\ZoneController` — `index`, `store`, `update`, `destroy`
+- `App\Http\Controllers\Api\SignalementController` — `index`, `store`, `show`
+
+### Policies
+
+- `App\Policies\ZonePolicy` — `viewAny`, `create`, `update`, `delete`
+- `App\Policies\SignalementPolicy` — `viewAny`, `view`, `create`
+
+### Form Requests (validation)
+
+- `StoreZoneRequest`, `UpdateZoneRequest`
+- `StoreSignalementRequest`
+- `RegisterRequest`, `LoginRequest`
+
+### Resources (sérialisation)
+
+- `UserResource` — expose `id`, `name`, `email`, `role`, `organisation_id`, `actif`, `created_at`, `updated_at` (jamais `password`, `remember_token`)
+- `ZoneResource` — `id`, `nom`, `description`, `actif`, `created_at`, `updated_at`
+- `SignalementResource` — `id`, `zone` (id+nom), `citoyen` (id+name, **jamais email**), `description`, `statut`, `latitude`, `longitude`, `poubelle_id`, `collecte_par`, `collecte_at`, dates
+
+### Routes
+
+`routes/api.php` — 11 routes, `auth:sanctum` + middleware `role:...` (gestionnaire sur zones, citoyen sur POST signalements).
+
+### Gestion des erreurs API
+
+`bootstrap/app.php` — renders JSON pour `api/*` :
+- `AuthenticationException` → 401 `{ "message": "Non authentifié." }`
+- `AccessDeniedHttpException` → 403 `{ "message": "Vous n'avez pas le droit d'effectuer cette action." }`
+- `NotFoundHttpException` → 404 `{ "message": "Ressource introuvable." }`
+- 422 → format Laravel standard `{ "message": "...", "errors": { ... } }` (messages en français via Form Requests)
+
+### Tests PHPUnit
+
+- `tests/Feature/AuthTest.php` — 8 tests
+- `tests/Feature/ZoneTest.php` — 11 tests
+- `tests/Feature/SignalementTest.php` — 24 tests
+- `tests/Unit/ExampleTest.php` + `tests/Feature/ExampleTest.php` — 2 tests
+- **Total : 45 tests, 235 assertions, tous verts**
+
+Commande : `php artisan test` (nécessite la base `gestion_ordures_test` — voir "Comment tester").
+
+### CORS de développement (D19)
+
+`config/cors.php` configuré pour Flutter Web :
+- Origines : `http://localhost:3000`, `8080`, `5173` + pattern `#^http://localhost:\d+$#`
+- Méthodes : `GET`, `POST`, `PATCH`, `DELETE`, `OPTIONS`
+- Headers : `Content-Type`, `Authorization`, `Accept`, `X-Requested-With`
+- `supports_credentials: false` (Bearer token)
+- **Pas de `'*'`** (dev uniquement)
+
+Validé : fetch depuis Chrome (`http://localhost:3000` → `http://localhost:8000/api/zones`) → **200 OK**, pas de blocage CORS.
+
+### Collection Postman
+
+- `docs/Gestion Ordures - API Sprint 1/` — collection **YAML v3** (Postman Local Mode)
+- `docs/postman_collection.json` — collection **JSON v2.1** (si encore présent — Postman en ligne)
+- Dossiers : **Auth**, **Zones**, **Signalements**, **Bonus - RBAC et règles métier**
+- Ordre du runner : register → login citoyen → login gestionnaire → me → logout → re-login citoyen → GET zones → POST zone → PATCH zone → DELETE zone → POST signalement → GET signalements → GET signalement/{id}
+
+**⚠️ Postman Local Mode ne supporte plus le JSON** → deux options :
+- Se connecter à un compte Postman gratuit (JSON OK)
+- Utiliser la version YAML v3 (`Upgrade to v3`)
+
+### Script de validation curl
+
+`backend/scripts/validate_api.sh` (ou `docs/validate_api.sh` — à déplacer) — valide les **13 étapes** du parcours API **sans Postman ni `jq`**. Utilise un fichier temporaire (`--data-binary @fichier`) pour éviter les problèmes de quoting Git Bash.
+
+Résultat : **13 PASS, 0 FAIL**.
+
+### README
+
+`README.md` à la racine — présentation, prérequis, installation backend/mobile, comptes de démo, tests, CORS D19, documentation, contribution.
+
+---
+
+## Ce qui est abandonné ou reporté
+
+| Élément | Raison | Sprint cible |
+|---|---|---|
+| `PATCH /api/signalements/{id}/statut` (`signalement.statut.update`, RM-05, RM-09, RM-10, RM-11, US-05, US-06) | Hors périmètre Sprint 1 (contrôleur = index, store, show) | Sprint 2 |
+| `GET /api/dashboard/stats` (`dashboard.read`) | M3 — dashboard Blade | Sprint 2 |
+| `POST/GET/PATCH/DELETE /api/users` (`user.manage`, US-24, US-25, US-26, US-12) | Permission Sprint 2 | Sprint 2 |
+| `GET/POST/PATCH/DELETE /api/poubelles` (`poubelle.manage`, `poubelle.read.own`, US-21, US-22) | Fonctionnalité **Could** | Non planifié |
+| `GET /api/email/verify/{id}/{hash}` + `POST /api/email/verification-notification` (US-27) | **US-27 abandonnée** (Won't) | Abandonné |
+| Vues users (dashboard) | M3 — Sprint 2 | Sprint 2 |
+| Stats dashboard | M3 — Sprint 2 | Sprint 2 |
+
+---
+
+## Écarts par rapport au plan
+
+| Écart | Détail |
+|---|---|
+| **CORS ajouté** | Suite à **D19** (navigateur autorisé pour l'itération mobile). Configuré dans `config/cors.php` + documenté dans le README. |
+| **Tests sur MySQL** (`gestion_ordures_test`) | `phpunit.xml` modifié (SQLite `:memory:` → MySQL `gestion_ordures_test`). Plus fidèle aux règles métier (RM-07, RM-08 unicité insensible à la casse). **Prérequis** : créer la base. |
+| **Messages 422 en français** | Form Requests avec messages personnalisés en français (`Le nom de la zone est obligatoire.`, `La zone est obligatoire.`). Cohérent avec le contrat ("texte lisible par un humain"). |
+| **Resources ajoutées** | Non mentionnées dans le prompt initial. Créées pour la sérialisation propre (pas d'email citoyen exposé, cast float pour lat/long). |
+| **Re-login après logout** | Le logout révoque le token → la collection Postman et le script curl font un **re-login** avant les étapes 10-12 (sinon 401). |
+| **Nombre de tests** | 45 tests (vs "24 attendus" dans le prompt initial). Les fichiers de test sont plus complets que prévu. |
+
+---
+
+## Bugs connus
+
+**Aucun bug bloquant.**
+
+Points d'attention connus :
+- **Postman Local Mode** ne supporte plus le JSON → M2 doit se connecter ou utiliser le YAML v3.
+- **`curl` Git Bash Windows** : `-d "..."` avec JSON échoue (body vide) → utiliser `--data-binary @fichier` (fait dans le script `validate_api.sh`).
+- **CORS `127.0.0.1`** : le pattern n'accepte que `localhost` → utiliser `http://localhost:...` (pas `127.0.0.1`) dans Chrome.
+- **Base `gestion_ordures_test`** : doit exister pour `php artisan test` (à documenter dans le README — fait).
+
+---
+
+## Leçons pour le sprint suivant
+
+1. **Tester avec `curl` + fichier temporaire** sous Git Bash (pas `-d "..."`) — sinon body JSON vide.
+2. **Documenter les prérequis de test** (base MySQL `gestion_ordures_test`) dans le README — un nouveau membre doit pouvoir lancer `php artisan test` en < 10 min.
+3. **Postman Local Mode** : préférer un compte en ligne ou le format YAML v3 (le JSON n'est plus supporté en Local Mode).
+4. **Re-login après logout** dans les scénarios de test (le logout révoque le token).
+5. **Messages 422** : les Form Requests en français sont cohérents avec le contrat — continuer.
+6. **Découpage des commits** : 1 commit par sujet (`feat:` code, `chore:` CORS) — lisible dans l'historique.
+
+---
+
+## Comment tester
+
+### Prérequis
+
+- PHP ≥ 8.2, Composer ≥ 2, MySQL ≥ 8.0
+- `php artisan serve` en cours d'exécution
+- Bases MySQL : `gestion_ordures` (dev) et `gestion_ordures_test` (tests)
+
+```sql
+CREATE DATABASE gestion_ordures CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE DATABASE gestion_ordures_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
