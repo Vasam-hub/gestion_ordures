@@ -38,4 +38,10 @@ Route::middleware('auth:sanctum')->group(function () {
     // Signalements : création réservée au citoyen (signalement.create, RM-02).
     Route::post('/signalements', [SignalementController::class, 'store'])
         ->middleware('role:citoyen');
+
+            // Signalements : changement de statut (collecteur affecté ou gestionnaire,
+    // RM-05, RM-09). Le middleware filtre le rôle (niveau 1), la Policy le
+    // confirme (niveau 2).
+    Route::patch('/signalements/{signalement}/statut', [SignalementController::class, 'updateStatut'])
+        ->middleware('role:collecteur,gestionnaire');
 });

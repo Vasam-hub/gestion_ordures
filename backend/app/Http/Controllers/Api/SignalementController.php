@@ -14,7 +14,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
-
+use Illuminate\Validation\ValidationException;
 /**
  * Signalements (06_CONTRAT_API.md, US-02, US-03, US-04, US-07).
  * Le changement de statut (PATCH /signalements/{id}/statut) est au Sprint 2.
@@ -122,6 +122,59 @@ class SignalementController extends Controller
     {
         Gate::authorize('view', $signalement);
 
+        $signalement->load($this->relations());
+
+        return new SignalementResource($signalement);
+    }
+
+        /**
+     * PATCH /api/signalements/{signalement}/statut (US-05, US-06, RM-03, RM-04,
+     * RM-05, RM-09, RM-10, RM-11).
+     *
+     * Transitions autorisées : en_attente -> en_cours, en_cours -> collecte.
+     * Toute autre transition -> 422 (RM-04, RM-10).
+     * Au passage à collecte : collecte_par et collecte_at renseignés par le
+     * serveur (RM-11), jamais depuis le body.
+     */
+    public function updateStatut(Request $request, Signalement $signalement): SignalementResource
+    {
+        Gate::authorize('updateStatut', $signalement);
+
+        $data = $request->validate([
+            'statut' => ['required', Rule::in([
+                StatutSignalement::EnCours->value,
+                StatutSignalement::Collecte->value,
+            ])],
+        ], [
+            'statut.required' => 'Le statut est obligatoire.',
+            'statut.in' => 'Le statut doit valoir en_cours ou collecte.',
+        ]);
+
+        $cible = StatutSignalement::from($data['statut']);
+        $actuel = $signalement->statut;
+
+        // RM-04 : transitions autorisées uniquement.
+        $transitionValide = ($actuel === StatutSignalement::EnAttente && $cible === StatutSignalement::EnCours)
+            || ($actuel === StatutSignalement::EnCours && $cible === StatutSignalement::Collecte);
+
+        if (! $transitionValide) {
+            // RM-10 : un signalement collecté est immuable.
+            $message = $actuel === StatutSignalement::Collecte
+                ? 'Un signalement collecté ne peut plus changer de statut.'
+                : 'Transition de statut interdite.';
+
+            throw ValidationException::withMessages(['statut' => [$message]]);
+        }
+
+        $signalement->statut = $cible;
+
+        // RM-11 : trace de la collecte renseignée par le serveur.
+        if ($cible === StatutSignalement::Collecte) {
+            $signalement->collecte_par = $request->user()->id;
+            $signalement->collecte_at = now();
+        }
+
+        $signalement->save();
         $signalement->load($this->relations());
 
         return new SignalementResource($signalement);
