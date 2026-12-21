@@ -26,6 +26,13 @@
                 >
                     Zones
                 </a>
+                <a
+                    class="sidebar-link {{ request()->routeIs('dashboard.users.*') ? 'is-active' : '' }}"
+                    href="{{ route('dashboard.users.index') }}"
+                    @if(request()->routeIs('dashboard.users.*')) aria-current="page" @endif
+                >
+                    Comptes
+                </a>
             </nav>
         </aside>
 

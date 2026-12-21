@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Dashboard\AuthController;
 use App\Http\Controllers\Dashboard\DashboardController;
+use App\Http\Controllers\Dashboard\UserController;
 use App\Http\Controllers\Dashboard\ZoneController;
 use Illuminate\Support\Facades\Route;
 
@@ -43,4 +44,22 @@ Route::middleware(['auth', 'role:gestionnaire'])->group(function (): void {
 
     Route::delete('/dashboard/zones/{zone}', [ZoneController::class, 'destroy'])
         ->name('dashboard.zones.destroy');
+
+    Route::get('/dashboard/users', [UserController::class, 'index'])
+        ->name('dashboard.users.index');
+
+    Route::get('/dashboard/users/create', [UserController::class, 'create'])
+        ->name('dashboard.users.create');
+
+    Route::post('/dashboard/users', [UserController::class, 'store'])
+        ->name('dashboard.users.store');
+
+    Route::get('/dashboard/users/{user}/edit', [UserController::class, 'edit'])
+        ->name('dashboard.users.edit');
+
+    Route::patch('/dashboard/users/{user}', [UserController::class, 'update'])
+        ->name('dashboard.users.update');
+
+    Route::delete('/dashboard/users/{user}', [UserController::class, 'destroy'])
+        ->name('dashboard.users.destroy');
 });
