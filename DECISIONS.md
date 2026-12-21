@@ -23,3 +23,49 @@
 **Comment on vérifie.** Le rendu Chrome respecte la checklist visuelle du design system (fond Slate-50, un seul bouton primaire Bleu Roi, cibles ≥ 44 px, largeur de formulaire ≤ 480 px, aucun scroll horizontal). Le critère de sortie du sprint est validé sur émulateur Android. Aucun fichier de `web/` n'apparaît dans les PR.
 
 **Décision prise le 19 décembre 2026** par M2 (Product Owner).
+
+
+
+
+## D20 - Transitions de navigation du mobile après authentification
+
+**Énoncé.** Les transitions d'authentification de l'application mobile utilisent
+`Navigator.pushAndRemoveUntil` avec un prédicat qui retire toutes les routes
+(`(route) => false`). Trois transitions sont concernées : connexion vers l'écran
+d'accueil, inscription vers l'écran d'accueil, déconnexion vers l'écran de
+connexion. `Navigator.pop` reste utilisé pour les retours normaux à l'intérieur du
+parcours d'authentification. Aucun package de routing externe n'est introduit.
+
+**Ce que ça implique.** `Navigator.pushReplacement` ne remplace que le sommet de la
+pile. Or l'inscription est empilée sur la connexion : `LoginScreen` pousse
+`RegisterScreen`, puis l'inscription réussie remplace `RegisterScreen` par
+l'accueil. `LoginScreen` reste donc sous l'accueil, et le retour arrière Android
+ramène sur le formulaire de connexion alors que l'utilisateur est authentifié. La
+même accumulation se produit à la déconnexion, qui empile un second écran de
+connexion. Avec `pushAndRemoveUntil`, l'écran atteint devient l'unique racine de la
+pile : le retour arrière quitte l'application au lieu de revenir sur un écran
+d'authentification. Le document Sprint 1 (section « Gestion des états et de la
+navigation ») prescrivait `pushReplacement` pour login/register vers home : la
+présente décision révise cette consigne pour le mobile. L'esprit est conservé :
+Navigator pur, pas de package de routing externe au Sprint 1, `Navigator.pop`
+conservé pour les retours.
+
+**Comment on l'applique.** Cinq sites, tous dans `mobile/lib/screens/` :
+`login_screen.dart` (branche citoyen et branche collecteur), `register_screen.dart`
+(après inscription réussie), `citizen_home_screen.dart` (`_logout`),
+`collector_home_screen.dart` (`_logout`). Le prédicat est `(route) => false`. Les
+vérifications `mounted` après chaque `await` restent obligatoires avant d'appeler
+le Navigator. Le lien « Déjà un compte ? Se connecter » de `register_screen.dart`
+conserve `Navigator.pop`. Les écrans du Sprint 2 (espace collecteur) suivent la
+même convention.
+
+**Comment on vérifie.** `grep -rn "pushReplacement" lib` ne renvoie rien.
+`flutter analyze` ne renvoie aucune erreur et `flutter test` passe. Sur émulateur
+Android : après inscription, le retour arrière depuis l'accueil quitte
+l'application sans afficher l'écran de connexion ; après déconnexion, le retour
+arrière depuis l'écran de connexion quitte l'application sans afficher un second
+écran de connexion.
+
+**Décision prise le 20 décembre 2026** par M2 (Product Owner, lead Flutter).
+Révision de la consigne de navigation du Sprint 1. À reporter également en
+« Écarts par rapport au plan » du journal de clôture du Sprint 1.
