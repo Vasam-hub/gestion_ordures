@@ -1,28 +1,46 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../config/app_tokens.dart';
-import '../models/enums.dart';
 import '../models/signalement.dart';
 import '../models/zone.dart';
 import '../services/api_client.dart';
 import '../services/auth_service.dart';
 import '../services/signalement_service.dart';
 import '../services/zone_service.dart';
+import '../widgets/carte_signalement.dart';
 import 'login_screen.dart';
 
-/// Écran principal du citoyen (Sprint 1, US-02, US-03).
+/// Écran principal du citoyen (US-02, US-03).
 ///
 /// Formulaire de signalement + liste « Mes signalements ».
-/// États chargement / erreur / contenu (P7), badge statut couleur + icône +
-/// libellé (P4), un seul primaire (P3), cibles ≥ 44 px (P8).
+/// États chargement / erreur / vide / contenu (P7), badge de statut (P4),
+/// un seul primaire (P3), cibles ≥ 44 px (P8). Déconnexion conforme à D20.
 class CitizenHomeScreen extends StatefulWidget {
-  const CitizenHomeScreen({super.key});
+  const CitizenHomeScreen({
+    super.key,
+    this.zoneService,
+    this.signalementService,
+    this.authService,
+  });
+
+  /// Injection optionnelle, réservée aux tests widget. En production null :
+  /// l'écran utilise les singletons.
+  final ZoneService? zoneService;
+  final SignalementService? signalementService;
+  final AuthService? authService;
 
   @override
   State<CitizenHomeScreen> createState() => _CitizenHomeScreenState();
 }
 
 class _CitizenHomeScreenState extends State<CitizenHomeScreen> {
+  late final ZoneService _zoneService =
+      widget.zoneService ?? ZoneService.instance;
+  late final SignalementService _signalementService =
+      widget.signalementService ?? SignalementService.instance;
+  late final AuthService _authService =
+      widget.authService ?? AuthService.instance;
+
   final _descriptionController = TextEditingController();
 
   /// Clé du champ zone : permet de le réinitialiser après un envoi réussi.
@@ -58,7 +76,7 @@ class _CitizenHomeScreenState extends State<CitizenHomeScreen> {
 
   Future<void> _loadZones() async {
     try {
-      final zones = await ZoneService.instance.list();
+      final zones = await _zoneService.list();
       if (!mounted) return;
       setState(() {
         _zones = zones;
@@ -75,9 +93,9 @@ class _CitizenHomeScreenState extends State<CitizenHomeScreen> {
 
   Future<void> _loadSignalements() async {
     try {
-      // Pas de paramètre `sort` : le format exact doit être confirmé dans
-      // 06_CONTRAT_API.md avant d'être envoyé (aucune valeur inventée).
-      final signalements = await SignalementService.instance.listMine();
+      // Pas de paramètre `sort` : le défaut de l'API est created_at_desc, soit
+      // le plus récent d'abord, ce qui convient à US-03.
+      final signalements = await _signalementService.listMine();
       if (!mounted) return;
       setState(() {
         _signalements = signalements;
@@ -104,7 +122,7 @@ class _CitizenHomeScreenState extends State<CitizenHomeScreen> {
 
     try {
       final description = _descriptionController.text.trim();
-      final signalement = await SignalementService.instance.create(
+      final signalement = await _signalementService.create(
         zoneId: _selectedZoneId!,
         description: description.isEmpty ? null : description,
       );
@@ -149,7 +167,7 @@ class _CitizenHomeScreenState extends State<CitizenHomeScreen> {
   }
 
   Future<void> _logout() async {
-    await AuthService.instance.logout();
+    await _authService.logout();
     if (!mounted) return;
     Navigator.pushAndRemoveUntil(
       context,
@@ -174,101 +192,12 @@ class _CitizenHomeScreenState extends State<CitizenHomeScreen> {
     return 'Zone inconnue';
   }
 
-  String _formatRelativeDate(DateTime date) {
-    final diff = DateTime.now().difference(date);
-    if (diff.inSeconds < 60) return "à l'instant";
-    if (diff.inMinutes < 60) return 'il y a ${diff.inMinutes} min';
-    if (diff.inHours < 24) return 'il y a ${diff.inHours} h';
-    if (diff.inDays < 30) return 'il y a ${diff.inDays} j';
-    return 'il y a ${diff.inDays ~/ 30} mois';
-  }
-
-  /// Badge de statut : couleur + icône + libellé (P4). Tokens §2.2, §4.4.
-  Widget _buildStatutBadge(StatutSignalement statut) {
-    final (bgColor, textColor, icon, label) = switch (statut) {
-      StatutSignalement.enAttente => (
-        AppTokens.statusEnAttenteBg,
-        AppTokens.statusEnAttenteText,
-        Icons.hourglass_empty,
-        'En attente',
-      ),
-      StatutSignalement.enCours => (
-        AppTokens.statusEnCoursBg,
-        AppTokens.statusEnCoursText,
-        Icons.pending,
-        'En cours',
-      ),
-      StatutSignalement.collecte => (
-        AppTokens.statusCollecteBg,
-        AppTokens.statusCollecteText,
-        Icons.check_circle,
-        'Collecté',
-      ),
-    };
-
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppTokens.space2,
-        vertical: AppTokens.space1,
-      ),
-      decoration: BoxDecoration(
-        color: bgColor,
-        borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          // Le libellé porte l'information : l'icône est décorative (§2.4).
-          // Le libellé texte adjacent porte l'information : icône décorative (§2.4).
-          Icon(icon, size: AppTokens.iconSm, color: textColor),
-          const SizedBox(width: AppTokens.space1),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: AppTokens.fontSizeXs,
-              fontWeight: FontWeight.w500,
-              color: textColor,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
+  /// La carte est le widget partagé (P6). Le citoyen y injecte son repli de nom
+  /// de zone, car il a la liste des zones sous la main.
   Widget _buildSignalementCard(Signalement signalement) {
-    final theme = Theme.of(context);
-
-    return Card(
-      margin: const EdgeInsets.only(bottom: AppTokens.space3),
-      child: Padding(
-        padding: const EdgeInsets.all(AppTokens.space4),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(_zoneLabel(signalement), style: theme.textTheme.titleMedium),
-            const SizedBox(height: AppTokens.space1),
-            Text(
-              signalement.description ?? 'Aucune description',
-              style: theme.textTheme.bodyMedium,
-            ),
-            const SizedBox(height: AppTokens.space2),
-            Wrap(
-              spacing: AppTokens.space2,
-              runSpacing: AppTokens.space1,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                _buildStatutBadge(signalement.statut),
-                Text(
-                  _formatRelativeDate(signalement.createdAt),
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: AppTokens.textMuted,
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
+    return CarteSignalement(
+      signalement: signalement,
+      zoneLabel: _zoneLabel(signalement),
     );
   }
 
@@ -334,9 +263,9 @@ class _CitizenHomeScreenState extends State<CitizenHomeScreen> {
         ],
       ),
       body: SafeArea(
-        // Alignement en haut et non centré verticalement : le contenu de cet
-        // écran grandit vers le bas (formulaire puis liste), il doit rester
-        // ancré en haut. Largeur plafonnée comme les écrans d'authentification.
+        // Alignement en haut : le contenu grandit vers le bas (formulaire puis
+        // liste), il doit rester ancré en haut. Largeur plafonnée comme les
+        // écrans d'authentification.
         child: Align(
           alignment: Alignment.topCenter,
           child: ConstrainedBox(

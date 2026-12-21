@@ -5,18 +5,27 @@ import '../services/api_client.dart';
 import '../services/auth_service.dart';
 import 'citizen_home_screen.dart';
 
-/// Écran d'inscription (Sprint 1, US-01).
+/// Écran d'inscription (US-01).
 ///
 /// Auto-login : le token est déjà stocké par AuthService.register, on redirige
-/// directement vers CitizenHomeScreen. 422 → erreurs par champ.
+/// vers l'accueil citoyen. 422 → erreurs par champ. Transition conforme à D20.
 class RegisterScreen extends StatefulWidget {
-  const RegisterScreen({super.key});
+  const RegisterScreen({super.key, this.authService, this.home});
+
+  /// Injection optionnelle, réservée aux tests widget.
+  final AuthService? authService;
+
+  /// Écran d'accueil de substitution, réservé aux tests.
+  final Widget? home;
 
   @override
   State<RegisterScreen> createState() => _RegisterScreenState();
 }
 
 class _RegisterScreenState extends State<RegisterScreen> {
+  late final AuthService _authService =
+      widget.authService ?? AuthService.instance;
+
   final _nameController = TextEditingController();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
@@ -45,7 +54,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     });
 
     try {
-      await AuthService.instance.register(
+      await _authService.register(
         name: _nameController.text.trim(),
         email: _emailController.text.trim(),
         password: _passwordController.text,
@@ -53,10 +62,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
       );
       if (!mounted) return;
 
-      // L'accueil devient la racine : aucun retour vers login/register.
+      // D20 : l'accueil devient la racine, aucun retour vers login/register.
       Navigator.pushAndRemoveUntil(
         context,
-        MaterialPageRoute(builder: (_) => const CitizenHomeScreen()),
+        MaterialPageRoute(
+          builder: (_) => widget.home ?? const CitizenHomeScreen(),
+        ),
         (route) => false,
       );
     } on ValidationException catch (e) {

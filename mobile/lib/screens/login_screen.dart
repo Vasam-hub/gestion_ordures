@@ -8,19 +8,31 @@ import 'citizen_home_screen.dart';
 import 'collector_home_screen.dart';
 import 'register_screen.dart';
 
-/// Écran de connexion (Sprint 1, US-01).
+/// Écran de connexion (US-01).
 ///
-/// 401 → message générique (RM-23). 422 → erreurs par champ.
-/// Le gestionnaire n'a pas accès au mobile : son token est effacé.
-/// Design System : un seul primaire (P3), cibles ≥ 44 px (P8), labels au-dessus (P8).
+/// 401 → message générique (RM-23). 422 → erreurs par champ. Le gestionnaire
+/// n'a pas accès au mobile : son token est effacé.
+/// Design System : un seul primaire (P3), cibles ≥ 44 px (P8), labels au-dessus.
+/// Transitions d'authentification conformes à D20.
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
+  const LoginScreen({super.key, this.authService, this.home});
+
+  /// Injection optionnelle, réservée aux tests widget. En production null :
+  /// l'écran utilise le singleton.
+  final AuthService? authService;
+
+  /// Écran d'accueil de substitution, réservé aux tests. En production null :
+  /// l'accueil est choisi selon le rôle.
+  final Widget? home;
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
 }
 
 class _LoginScreenState extends State<LoginScreen> {
+  late final AuthService _authService =
+      widget.authService ?? AuthService.instance;
+
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
 
@@ -35,6 +47,14 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
+  /// Accueil selon le rôle, ou écran témoin injecté par un test.
+  Widget _homeFor(RoleUtilisateur role) {
+    if (widget.home != null) return widget.home!;
+    return role == RoleUtilisateur.collecteur
+        ? const CollectorHomeScreen()
+        : const CitizenHomeScreen();
+  }
+
   Future<void> _submit() async {
     if (_isLoading) return;
 
@@ -45,34 +65,30 @@ class _LoginScreenState extends State<LoginScreen> {
     });
 
     try {
-      final user = await AuthService.instance.login(
+      final user = await _authService.login(
         email: _emailController.text.trim(),
         password: _passwordController.text,
       );
       if (!mounted) return;
 
-      if (user.role == RoleUtilisateur.citoyen) {
-        Navigator.pushAndRemoveUntil(
-          context,
-          MaterialPageRoute(builder: (_) => const CitizenHomeScreen()),
-          (route) => false,
-        );
-      } else if (user.role == RoleUtilisateur.collecteur) {
-        Navigator.pushAndRemoveUntil(
-          context,
-          MaterialPageRoute(builder: (_) => const CollectorHomeScreen()),
-          (route) => false,
-        );
-      } else {
-        // Gestionnaire : pas d'accès mobile (dashboard Blade). On efface le
-        // token stocké par login pour ne pas laisser une session valide
-        // pour un rôle qui n'utilise pas l'application.
+      if (user.role == RoleUtilisateur.gestionnaire) {
+        // Le gestionnaire pilote via le dashboard Blade. On efface le token
+        // stocké par login pour ne pas laisser une session valide pour un rôle
+        // qui n'utilise pas l'application.
         await ApiClient.instance.clearToken();
         if (!mounted) return;
         setState(() {
           _errorMessage = "Ce compte n'a pas accès à l'application mobile.";
         });
+        return;
       }
+
+      // D20 : la pile est vidée, aucun retour vers l'authentification.
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(builder: (_) => _homeFor(user.role)),
+        (route) => false,
+      );
     } on AuthException {
       if (!mounted) return;
       setState(() {
@@ -91,8 +107,6 @@ class _LoginScreenState extends State<LoginScreen> {
         _errorMessage = 'Une erreur est survenue. Veuillez réessayer.';
       });
     } catch (_) {
-      // Filet : serveur éteint, CORS bloquant, réponse inattendue.
-      // Sans ce catch, l'exception remonte et l'écran devient rouge.
       if (!mounted) return;
       setState(() {
         _errorMessage = 'Impossible de joindre le serveur. Vérifiez votre connexion, puis réessayez.';
