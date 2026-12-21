@@ -27,7 +27,7 @@ Le projet couvre uniquement les fonctionnalités suivantes :
 
 ## Stack technique
 
-- **Backend** : Laravel 11 avec API REST (Sanctum pour l'authentification) et dashboard Blade
+- **Backend** : Laravel 12 avec API REST (Sanctum pour l'authentification) et dashboard Blade
 - **Base de données** : MySQL via XAMPP
 - **Mobile** : Flutter (application unique pour citoyens et collecteurs)
 - **Dashboard web** : Laravel Blade (gestionnaires uniquement)
@@ -36,7 +36,7 @@ Le projet couvre uniquement les fonctionnalités suivantes :
 
 ```
 gestion_ordures/
-├── backend/          # Laravel 11 (API + dashboard Blade)
+├── backend/          # Laravel 12 (API + dashboard Blade)
 ├── mobile/           # Application Flutter
 ├── docs/             # Documentation projet (MCD, user stories, contrats)
 └── README.md         # Ce fichier
@@ -86,15 +86,104 @@ php artisan serve
 
 Le serveur démarre sur `http://127.0.0.1:8000`.
 
+### Base de données de test
+
+Les tests PHPUnit utilisent une base **distincte**, `gestion_ordures_test`,
+déclarée dans `backend/phpunit.xml`. Créez-la une fois :
+
+```sql
+CREATE DATABASE gestion_ordures_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+```
+
+Puis lancez les tests :
+
+```bash
+cd backend
+php artisan test
+```
+
+Si des tests échouent avec `Duplicate entry ... for key 'zones_nom_unique'`, la
+base de test contient des données résiduelles d'une exécution précédente.
+Réinitialisez-la, puis relancez :
+
+```bash
+DB_DATABASE=gestion_ordures_test php artisan migrate:fresh --force
+php artisan test
+```
+
 ### Mobile Flutter
+
+L'URL de l'API n'est **jamais codée en dur** : elle est fournie au lancement par
+`--dart-define=API_BASE_URL=...`. Ne modifiez pas
+`mobile/lib/config/api_config.dart`.
+
+Le serveur Laravel doit tourner dans un autre terminal (`php artisan serve`).
+
+#### Émulateur Android — validation de référence
 
 ```bash
 cd mobile
 flutter pub get
-flutter run
+flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8000/api
 ```
 
-L'application mobile se connecte au backend via l'IP locale du PC (ex: `http://192.168.1.100:8000`). Configurez cette adresse dans `mobile/lib/config/api_config.dart`.
+`10.0.2.2` est l'adresse de votre PC vue depuis l'émulateur Android. `localhost`
+ne fonctionne pas : l'émulateur a sa propre pile réseau.
+
+#### Chrome — itération visuelle rapide (D19)
+
+```bash
+cd mobile
+flutter run -d chrome --no-web-resources-cdn --dart-define=API_BASE_URL=http://localhost:8000/api
+```
+
+Chrome sert à itérer vite sur le rendu. La validation de référence d'un sprint
+reste l'émulateur Android (D19). Le CORS de développement est déjà configuré
+côté backend (`backend/config/cors.php`). Le dossier `web/` généré par Flutter
+n'est jamais modifié.
+
+`--no-web-resources-cdn` charge les ressources web localement : cela évite une
+page blanche si le CDN distant est injoignable.
+
+#### Téléphone physique sur le même WiFi
+
+```bash
+# Terminal 1 : le serveur doit écouter sur toutes les interfaces
+cd backend
+php artisan serve --host=0.0.0.0 --port=8000
+
+# Relevez l'adresse IPv4 du PC
+ipconfig          # Windows
+ifconfig          # Linux / macOS
+
+# Terminal 2
+cd mobile
+flutter run --dart-define=API_BASE_URL=http://<IP_PC>:8000/api
+```
+
+Le pare-feu Windows doit autoriser le port 8000. Plan B (D11) : le PC se connecte
+au hotspot du téléphone, l'IP du PC change, la même forme d'URL s'applique.
+
+#### Vérifications mobile avant PR
+
+```bash
+cd mobile
+dart format lib test
+flutter analyze
+flutter test
+grep -rn "flutter/material.dart" lib test    # doit être vide (D18)
+grep -rn "pushReplacement" lib               # doit être vide (D20)
+```
+
+Contraintes mobile à respecter :
+
+- Tous les imports Material passent par `package:material_ui/material_ui.dart`.
+  Jamais `package:flutter/material.dart` (D18).
+- Les transitions d'authentification utilisent `Navigator.pushAndRemoveUntil`
+  avec `(route) => false`. Jamais `pushReplacement` (D20).
+- Aucune couleur ni taille codée en dur dans les écrans : tout passe par
+  `AppTokens` et `Theme.of(context)` (design system).
+- Les imports internes utilisent `package:mobile/...`.
 
 ## Comptes de démonstration
 
@@ -103,6 +192,43 @@ Après `php artisan migrate:fresh --seed`, les comptes suivants sont disponibles
 - **Gestionnaire** : `admin@test.com` / `password`
 - **Collecteur** : `collecteur1@test.com` / `password`
 - **Citoyen** : `citoyen1@test.com` / `password`
+
+## Parcours de démonstration
+
+### Parcours citoyen (mobile)
+
+1. Lancer le backend, puis le mobile sur la cible choisie.
+2. « Créer un compte » : nom, email, mot de passe (8 caractères minimum),
+   confirmation. L'inscription connecte automatiquement.
+3. Choisir une zone, saisir une description facultative, appuyer sur « Signaler ».
+4. Le signalement apparaît dans « Mes signalements » avec le badge « En attente ».
+   La zone est le seul champ géographique obligatoire : signaler sans position
+   GPS reste possible.
+5. Se déconnecter.
+
+### Parcours collecteur (mobile)
+
+1. Se connecter avec `collecteur1@test.com` / `password`.
+2. L'écran « Espace collecteur » liste les signalements des zones affectées au
+   collecteur, du plus ancien au plus récent.
+3. Sur un signalement « En attente », appuyer sur « Prendre en charge » : le
+   badge passe à « En cours ».
+4. Appuyer sur « Valider la collecte » : le badge passe à « Collecté » et le
+   signalement n'a plus d'action possible.
+5. Se déconnecter.
+
+Un collecteur sans zone affectée voit une liste vide avec un message explicite.
+Un collecteur affecté à plusieurs zones voit les signalements de toutes ses
+zones.
+
+### Parcours gestionnaire (dashboard web)
+
+1. Ouvrir `http://127.0.0.1:8000/login`.
+2. Se connecter avec `admin@test.com` / `password`.
+3. Ouvrir `http://127.0.0.1:8000/dashboard/zones` : liste, création, modification
+   et suppression logique des zones.
+
+Un citoyen ou un collecteur qui tente d'ouvrir `/dashboard` est refusé.
 
 ## Rôles utilisateurs
 
@@ -149,8 +275,6 @@ Aucun commit direct n'est autorisé sur `main` ou `develop`. Une migration déj�
 - **M3** : Développeur Dashboard Web (Blade)
 - **D** : Designer UX/UI
 
-
-
 ## Infrastructure
 
 - **Environnement** : local uniquement
@@ -159,7 +283,8 @@ Aucun commit direct n'est autorisé sur `main` ou `develop`. Une migration déj�
 - **MySQL** : jamais exposé sur le réseau
 - **Budget** : zéro
 
-
 ## Licence
 
 Projet académique - Tous droits réservés
+
+

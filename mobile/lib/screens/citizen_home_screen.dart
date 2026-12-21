@@ -1,3 +1,4 @@
+import 'package:geolocator/geolocator.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../config/app_tokens.dart';
@@ -10,11 +11,14 @@ import '../services/zone_service.dart';
 import '../widgets/carte_signalement.dart';
 import 'login_screen.dart';
 
-/// Écran principal du citoyen (US-02, US-03).
+/// Écran principal du citoyen (US-02, US-03, US-14).
 ///
 /// Formulaire de signalement + liste « Mes signalements ».
 /// États chargement / erreur / vide / contenu (P7), badge de statut (P4),
 /// un seul primaire (P3), cibles ≥ 44 px (P8). Déconnexion conforme à D20.
+///
+/// US-14 : bouton « Utiliser ma position » sous la description. Facultatif :
+/// le citoyen peut signaler sans position GPS (zone seule obligatoire).
 class CitizenHomeScreen extends StatefulWidget {
   const CitizenHomeScreen({
     super.key,
@@ -57,9 +61,14 @@ class _CitizenHomeScreenState extends State<CitizenHomeScreen> {
   bool _isLoadingZones = true;
   bool _isLoadingSignalements = true;
   bool _isLoadingSubmit = false;
+  bool _isLoadingPosition = false;
 
   String? _errorMessage;
   Map<String, String> _fieldErrors = {};
+
+  // US-14 : coordonnées GPS facultatives, stockées localement.
+  double? _latitude;
+  double? _longitude;
 
   @override
   void initState() {
@@ -86,7 +95,8 @@ class _CitizenHomeScreenState extends State<CitizenHomeScreen> {
       if (!mounted) return;
       setState(() {
         _isLoadingZones = false;
-        _errorMessage = 'Impossible de charger les zones. Vérifiez que le serveur est démarré.';
+        _errorMessage =
+            'Impossible de charger les zones. Vérifiez que le serveur est démarré.';
       });
     }
   }
@@ -111,6 +121,80 @@ class _CitizenHomeScreenState extends State<CitizenHomeScreen> {
     }
   }
 
+  /// US-14 : récupère la position GPS actuelle du téléphone.
+  ///
+  /// Gère les cas : permission refusée, GPS désactivé, erreur technique.
+  /// Affiche un message clair et laisse le citoyen signaler sans position.
+  Future<void> _utiliserMaPosition() async {
+    if (_isLoadingPosition) return;
+
+    setState(() {
+      _isLoadingPosition = true;
+      _errorMessage = null;
+    });
+
+    try {
+      // Vérifie si le service de localisation est activé.
+      final serviceEnabled = await Geolocator.isLocationServiceEnabled();
+      if (!serviceEnabled) {
+        if (!mounted) return;
+        setState(() {
+          _isLoadingPosition = false;
+          _errorMessage =
+              'La localisation est désactivée sur votre appareil. Activez-la dans les paramètres.';
+        });
+        return;
+      }
+
+      // Vérifie et demande la permission.
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+
+      if (permission == LocationPermission.denied) {
+        if (!mounted) return;
+        setState(() {
+          _isLoadingPosition = false;
+          _errorMessage =
+              'Permission de localisation refusée. Vous pouvez signaler sans position GPS.';
+        });
+        return;
+      }
+
+      if (permission == LocationPermission.deniedForever) {
+        if (!mounted) return;
+        setState(() {
+          _isLoadingPosition = false;
+          _errorMessage =
+              'Permission de localisation refusée de façon permanente. Activez-la dans les paramètres de l\'application.';
+        });
+        return;
+      }
+
+      // Récupère la position actuelle.
+      final position = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.medium,
+        ),
+      );
+
+      if (!mounted) return;
+      setState(() {
+        _latitude = position.latitude;
+        _longitude = position.longitude;
+        _isLoadingPosition = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _isLoadingPosition = false;
+        _errorMessage =
+            'Impossible de récupérer la position GPS. Vous pouvez signaler sans position.';
+      });
+    }
+  }
+
   Future<void> _submitSignalement() async {
     if (_isLoadingSubmit || _selectedZoneId == null) return;
 
@@ -122,9 +206,15 @@ class _CitizenHomeScreenState extends State<CitizenHomeScreen> {
 
     try {
       final description = _descriptionController.text.trim();
+
+      // RM-17 : latitude et longitude doivent être envoyés ensemble ou aucun.
+      final hasPosition = _latitude != null && _longitude != null;
+
       final signalement = await _signalementService.create(
         zoneId: _selectedZoneId!,
         description: description.isEmpty ? null : description,
+        latitude: hasPosition ? _latitude : null,
+        longitude: hasPosition ? _longitude : null,
       );
       if (!mounted) return;
 
@@ -132,6 +222,9 @@ class _CitizenHomeScreenState extends State<CitizenHomeScreen> {
         _signalements.insert(0, signalement);
         _descriptionController.clear();
         _selectedZoneId = null;
+        // Réinitialise les coordonnées après envoi réussi.
+        _latitude = null;
+        _longitude = null;
       });
       // Réinitialise le champ zone à sa valeur initiale (null).
       _zoneFieldKey.currentState?.reset();
@@ -155,7 +248,8 @@ class _CitizenHomeScreenState extends State<CitizenHomeScreen> {
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        _errorMessage = 'Impossible de joindre le serveur. Vérifiez votre connexion, puis réessayez.';
+        _errorMessage =
+            'Impossible de joindre le serveur. Vérifiez votre connexion, puis réessayez.';
       });
     } finally {
       if (mounted) {
@@ -217,11 +311,7 @@ class _CitizenHomeScreenState extends State<CitizenHomeScreen> {
         padding: const EdgeInsets.all(AppTokens.space5),
         child: Column(
           children: [
-            Icon(
-              Icons.inbox,
-              size: AppTokens.iconLg,
-              color: AppTokens.textMuted,
-            ),
+            Icon(Icons.inbox, size: AppTokens.iconLg, color: AppTokens.textMuted),
             const SizedBox(height: AppTokens.space3),
             Text(
               "Aucun signalement pour l'instant.",
@@ -250,6 +340,7 @@ class _CitizenHomeScreenState extends State<CitizenHomeScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final hasPosition = _latitude != null && _longitude != null;
 
     return Scaffold(
       appBar: AppBar(
@@ -275,10 +366,7 @@ class _CitizenHomeScreenState extends State<CitizenHomeScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(
-                    'Nouveau signalement',
-                    style: theme.textTheme.titleLarge,
-                  ),
+                  Text('Nouveau signalement', style: theme.textTheme.titleLarge),
                   const SizedBox(height: AppTokens.space4),
 
                   if (_errorMessage != null) ...[
@@ -343,6 +431,29 @@ class _CitizenHomeScreenState extends State<CitizenHomeScreen> {
                       labelText: 'Description',
                       hintText: 'Décrivez la situation (facultatif)',
                       errorText: _fieldErrors['description'],
+                    ),
+                  ),
+                  const SizedBox(height: AppTokens.space3),
+
+                  // US-14 : bouton « Utiliser ma position » (secondaire, P3).
+                  OutlinedButton.icon(
+                    onPressed: (_isLoadingSubmit || _isLoadingPosition)
+                        ? null
+                        : _utiliserMaPosition,
+                    icon: _isLoadingPosition
+                        ? const SizedBox(
+                            width: AppTokens.iconMd,
+                            height: AppTokens.iconMd,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : Icon(
+                            hasPosition ? Icons.location_on : Icons.location_off,
+                            size: AppTokens.iconMd,
+                          ),
+                    label: Text(
+                      hasPosition
+                          ? 'Position : ${_latitude!.toStringAsFixed(5)}, ${_longitude!.toStringAsFixed(5)}'
+                          : 'Utiliser ma position',
                     ),
                   ),
                   const SizedBox(height: AppTokens.space4),
