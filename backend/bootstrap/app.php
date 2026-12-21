@@ -17,7 +17,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
         ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->redirectGuestsTo(fn () => route('login.show'));
+        $middleware->redirectGuestsTo(fn () => route('login'));
 
         // Alias du middleware de rôle : role:citoyen, role:collecteur,gestionnaire...
         $middleware->alias([
