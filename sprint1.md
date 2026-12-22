@@ -26,6 +26,9 @@
 - Contrôleurs API, migrations, modèles et seeders : périmètre M1/D.
 - Collection Postman et README : périmètre M1.
 - Code Flutter : périmètre M2.
+- Diagrammes UML : périmètre D.
+- Modification de `routes/api.php` : aucune.
+- Relancement de `composer create-project` ou `flutter create` : aucun.
 - Modification des tokens CSS ou de `dashboard.css` : aucune modification
   nécessaire au Sprint 1.
 
@@ -34,8 +37,10 @@
 - Les validations sont écrites directement dans `ZoneController`, faute de
   Form Requests disponibles dans le dépôt.
 - Le dashboard utilise la session Laravel, conformément à ADR-04/D10.
-- Les erreurs de validation web sont affichées sous les champs avec une
-  redirection HTTP 302, contrairement au statut 422 utilisé par l'API.
+- Le PDF Sprint 1 indique un statut 422 pour le nom de zone déjà utilisé.
+  Le dashboard est une route web : Laravel affiche l'erreur sous le champ avec
+  une redirection HTTP 302. Le statut 422 reste réservé aux réponses JSON de
+  l'API.
 - Les règles RM-07 sont appliquées par la validation Laravel avec une
   comparaison de base MySQL insensible à la casse.
 
@@ -85,6 +90,7 @@ Résultat attendu :
 
 - Les 6 routes `dashboard.zones.*` sont enregistrées.
 - La suite `php artisan test` passe sans erreur.
+- Résultat local vérifié : 7 tests réussis, 18 assertions.
 - Les tests de `ZoneDashboardTest` couvrent la liste, le refus citoyen,
   l'unicité du nom, RM-12 et la suppression d'une zone vide.
 - Les vues Blade sont compilées avec succès.
@@ -107,7 +113,7 @@ php artisan serve
 
 Résultat attendu :
 
-- La liste des zones s'affiche.
+- La liste des zones de démonstration s'affiche : Zone A, Zone B et Zone C.
 - Le lien « Zones » est visible dans la barre latérale.
 - Le bouton « Nouvelle zone » est le seul bouton primaire sur la page.
 - La création d'une zone ajoute une ligne à la liste.
@@ -121,8 +127,9 @@ Résultat attendu :
 ### Test du refus de rôle
 
 1. Se déconnecter.
-2. Se connecter avec `citoyen1@test.com / password`.
-3. Ouvrir `http://127.0.0.1:8000/dashboard/zones`.
+2. Se connecter avec `citoyen1@test.com / password`, puis ouvrir
+   `http://127.0.0.1:8000/dashboard/zones`.
+3. Répéter avec un compte collecteur si celui-ci est disponible.
 
 Résultat attendu : accès refusé par le middleware `role:gestionnaire`.
 
@@ -162,6 +169,9 @@ Résultat attendu : accès refusé par le middleware `role:gestionnaire`.
 - [x] Tests automatisés verts.
 - [x] Compilation Blade réussie.
 - [x] Aucun hex/rgb ajouté dans les vues.
+- [x] `routes/api.php` non modifié.
+- [x] Aucun diagramme UML modifié.
+- [x] Aucun `composer create-project` ni `flutter create` relancé.
 - [ ] Validation finale sur une base fraîche après `migrate:fresh --seed`.
 - [ ] PR relue puis mergée sur `develop`.
 

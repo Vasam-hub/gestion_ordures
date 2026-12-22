@@ -35,4 +35,21 @@ class SignalementPolicy
                 ->exists(),
         };
     }
+
+        /**
+     * signalement.statut.update : collecteur affecté à la zone du signalement,
+     * ou gestionnaire (RM-05). Citoyen refusé (RM-09). Collecteur hors zone
+     * refusé (RM-05). La liste des zones est lue à chaque appel, jamais mise
+     * en cache (04_RBAC.md, niveau 3).
+     */
+    public function updateStatut(User $user, Signalement $signalement): bool
+    {
+        return match ($user->role) {
+            RoleUtilisateur::Gestionnaire => true,
+            RoleUtilisateur::Collecteur => $user->zones()
+                ->where('zones.id', $signalement->zone_id)
+                ->exists(),
+            RoleUtilisateur::Citoyen => false,
+        };
+    }
 }

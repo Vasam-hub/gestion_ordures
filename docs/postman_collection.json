@@ -1,0 +1,722 @@
+{
+  "info": {
+    "name": "Gestion Ordures - API Sprint 1+2",
+    "_postman_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567891",
+    "description": "Collection Postman pour l'API Laravel du projet Gestion des Ordures Ménagères (Sprint 1 + Sprint 2).\n\nEndpoints : Auth (register, login, me, logout), Zones (index, store, update, destroy), Signalements (index, store, show), Statut signalement (PATCH), Users (GET, POST, PATCH, DELETE), Dashboard (GET stats).\n\nOrdre du Collection Runner : register -> login citoyen -> login gestionnaire -> me -> logout -> re-login citoyen -> GET zones -> POST zone -> PATCH zone -> DELETE zone -> POST signalement -> GET signalements -> GET signalement/{id} -> PATCH statut (en_cours) -> PATCH statut (collecte) -> GET users -> POST user (collecteur) -> PATCH user -> DELETE user -> GET dashboard/stats.\n\n⚠️ Le logout révoque le token : un re-login citoyen est nécessaire avant les étapes 10-12.\n⚠️ Les messages 422 sont en français (configurés dans les Form Requests).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://localhost:8000/api", "type": "string" },
+    { "key": "token", "value": "", "type": "string" },
+    { "key": "token_gestionnaire", "value": "", "type": "string" },
+    { "key": "token_collecteur", "value": "", "type": "string" },
+    { "key": "zone_id", "value": "", "type": "string" },
+    { "key": "signalement_id", "value": "", "type": "string" },
+    { "key": "user_id", "value": "", "type": "string" },
+    { "key": "password", "value": "password", "type": "string" },
+    { "key": "citoyen_email", "value": "citoyen1@test.com", "type": "string" },
+    { "key": "gestionnaire_email", "value": "admin@test.com", "type": "string" },
+    { "key": "collecteur_email", "value": "collecteur1@test.com", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "01 - Register (citoyen)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', function () { pm.response.to.have.status(201); });",
+                  "pm.test('Enveloppe data + token', function () {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json).to.have.property('data');",
+                  "  pm.expect(json.data).to.have.property('token');",
+                  "  pm.expect(json.data).to.have.property('user');",
+                  "});",
+                  "pm.collectionVariables.set('token', pm.response.json().data.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Citoyen Postman\",\n  \"email\": \"citoyen_postman@test.com\",\n  \"password\": \"password\",\n  \"password_confirmation\": \"password\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/register", "host": ["{{base_url}}"], "path": ["register"] },
+            "description": "Crée un compte citoyen. Le rôle est toujours citoyen (ignoré s'il est fourni). Stocke le token dans {{token}}.\n\n⚠️ Si tu relances le runner, l'email citoyen_postman@test.com existe déjà -> 422. Solution : changer l'email ou migrate:fresh --seed."
+          },
+          "response": [
+            {
+              "name": "201 Created",
+              "originalRequest": { "method": "POST", "header": [], "body": { "mode": "raw", "raw": "" }, "url": { "raw": "{{base_url}}/register" } },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"data\": {\n    \"user\": {\n      \"id\": 11,\n      \"name\": \"Citoyen Postman\",\n      \"email\": \"citoyen_postman@test.com\",\n      \"role\": \"citoyen\",\n      \"organisation_id\": null,\n      \"actif\": true,\n      \"created_at\": \"2026-01-15T14:30:00.000000Z\",\n      \"updated_at\": \"2026-01-15T14:30:00.000000Z\"\n    },\n    \"token\": \"1|abcdef1234567890...\"\n  }\n}"
+            },
+            {
+              "name": "422 Unprocessable Entity (email deja utilise)",
+              "originalRequest": { "method": "POST", "header": [], "body": { "mode": "raw", "raw": "" }, "url": { "raw": "{{base_url}}/register" } },
+              "status": "Unprocessable Entity",
+              "code": 422,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"message\": \"Cet email est deja utilise.\",\n  \"errors\": {\n    \"email\": [\"Cet email est deja utilise.\"]\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "02 - Login (citoyen)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Enveloppe data + token', function () {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.data).to.have.property('token');",
+                  "  pm.expect(json.data.user.role).to.eql('citoyen');",
+                  "});",
+                  "pm.collectionVariables.set('token', pm.response.json().data.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{citoyen_email}}\",\n  \"password\": \"{{password}}\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/login", "host": ["{{base_url}}"], "path": ["login"] },
+            "description": "Connexion citoyen. Stocke le token dans {{token}}."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": { "method": "POST", "header": [], "body": { "mode": "raw", "raw": "" }, "url": { "raw": "{{base_url}}/login" } },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"data\": {\n    \"user\": {\n      \"id\": 3,\n      \"name\": \"Citoyen 1\",\n      \"email\": \"citoyen1@test.com\",\n      \"role\": \"citoyen\",\n      \"organisation_id\": null,\n      \"actif\": true,\n      \"created_at\": \"2026-01-15T14:00:00.000000Z\",\n      \"updated_at\": \"2026-01-15T14:00:00.000000Z\"\n    },\n    \"token\": \"1|abcdef1234567890...\"\n  }\n}"
+            },
+            {
+              "name": "401 Unauthorized (identifiants invalides)",
+              "originalRequest": { "method": "POST", "header": [], "body": { "mode": "raw", "raw": "" }, "url": { "raw": "{{base_url}}/login" } },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"message\": \"Identifiants invalides.\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "03 - Login (gestionnaire)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', function () { pm.response.to.have.status(200); });",
+                  "pm.collectionVariables.set('token_gestionnaire', pm.response.json().data.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{gestionnaire_email}}\",\n  \"password\": \"{{password}}\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/login", "host": ["{{base_url}}"], "path": ["login"] },
+            "description": "Connexion gestionnaire. Stocke le token dans {{token_gestionnaire}}."
+          },
+          "response": []
+        },
+        {
+          "name": "04 - Login (collecteur)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', function () { pm.response.to.have.status(200); });",
+                  "pm.collectionVariables.set('token_collecteur', pm.response.json().data.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{collecteur_email}}\",\n  \"password\": \"{{password}}\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/login", "host": ["{{base_url}}"], "path": ["login"] },
+            "description": "Connexion collecteur. Stocke le token dans {{token_collecteur}}."
+          },
+          "response": []
+        },
+        {
+          "name": "05 - Me (citoyen)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Email du citoyen', function () {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.data).to.have.property('email');",
+                  "  pm.expect(json.data.role).to.eql('citoyen');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": { "raw": "{{base_url}}/me", "host": ["{{base_url}}"], "path": ["me"] },
+            "description": "Retourne l'utilisateur authentifie (citoyen)."
+          },
+          "response": []
+        },
+        {
+          "name": "06 - Logout",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 204', function () { pm.response.to.have.status(204); });",
+                  "pm.collectionVariables.set('token', '');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": { "raw": "{{base_url}}/logout", "host": ["{{base_url}}"], "path": ["logout"] },
+            "description": "Revoque le jeton courant. Vide {{token}}."
+          },
+          "response": []
+        },
+        {
+          "name": "07 - Re-login citoyen (apres logout)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', function () { pm.response.to.have.status(200); });",
+                  "pm.collectionVariables.set('token', pm.response.json().data.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{citoyen_email}}\",\n  \"password\": \"{{password}}\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/login", "host": ["{{base_url}}"], "path": ["login"] },
+            "description": "Re-login citoyen apres logout. Re-stocke {{token}} pour les etapes suivantes."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Zones",
+      "item": [
+        {
+          "name": "08 - GET zones",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Enveloppe data tableau', function () {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.data).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token_gestionnaire}}" }
+            ],
+            "url": { "raw": "{{base_url}}/zones", "host": ["{{base_url}}"], "path": ["zones"] },
+            "description": "Liste des zones actives triees par nom."
+          },
+          "response": []
+        },
+        {
+          "name": "09 - POST zone (gestionnaire)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', function () { pm.response.to.have.status(201); });",
+                  "pm.collectionVariables.set('zone_id', pm.response.json().data.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token_gestionnaire}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"Zone Postman\",\n  \"description\": \"Zone creee par la collection Postman\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/zones", "host": ["{{base_url}}"], "path": ["zones"] },
+            "description": "Cree une zone. Stocke l'id dans {{zone_id}}."
+          },
+          "response": []
+        },
+        {
+          "name": "10 - PATCH zone (gestionnaire)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Nom modifie', function () {",
+                  "  pm.expect(pm.response.json().data.nom).to.eql('Zone Postman Modifiee');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token_gestionnaire}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"Zone Postman Modifiee\",\n  \"description\": \"Description modifiee\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/zones/{{zone_id}}", "host": ["{{base_url}}"], "path": ["zones", "{{zone_id}}"] },
+            "description": "Modifie une zone existante."
+          },
+          "response": []
+        },
+        {
+          "name": "11 - DELETE zone (gestionnaire)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 204', function () { pm.response.to.have.status(204); });",
+                  "pm.collectionVariables.set('zone_id', '');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token_gestionnaire}}" }
+            ],
+            "url": { "raw": "{{base_url}}/zones/{{zone_id}}", "host": ["{{base_url}}"], "path": ["zones", "{{zone_id}}"] },
+            "description": "Supprime logiquement la zone (soft delete)."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Signalements",
+      "item": [
+        {
+          "name": "12 - POST signalement (citoyen)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', function () { pm.response.to.have.status(201); });",
+                  "pm.test('Signalement cree', function () {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.data).to.have.property('id');",
+                  "  pm.expect(json.data.statut).to.eql('en_attente');",
+                  "});",
+                  "pm.collectionVariables.set('signalement_id', pm.response.json().data.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"zone_id\": 1,\n  \"description\": \"Signalement cree par la collection Postman\",\n  \"latitude\": 6.3703,\n  \"longitude\": 2.3912\n}"
+            },
+            "url": { "raw": "{{base_url}}/signalements", "host": ["{{base_url}}"], "path": ["signalements"] },
+            "description": "Cree un signalement (citoyen). zone_id: 1 en dur -> la zone 1 doit exister (seed)."
+          },
+          "response": []
+        },
+        {
+          "name": "13 - GET signalements (citoyen)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Enveloppe paginee', function () {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json).to.have.property('data');",
+                  "  pm.expect(json).to.have.property('links');",
+                  "  pm.expect(json).to.have.property('meta');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": { "raw": "{{base_url}}/signalements", "host": ["{{base_url}}"], "path": ["signalements"] },
+            "description": "Liste les signalements du citoyen."
+          },
+          "response": []
+        },
+        {
+          "name": "14 - GET signalement/{id} (citoyen)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Signalement retourne', function () {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.data).to.have.property('id');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": { "raw": "{{base_url}}/signalements/{{signalement_id}}", "host": ["{{base_url}}"], "path": ["signalements", "{{signalement_id}}"] },
+            "description": "Detail d'un signalement."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Statut signalement (Sprint 2)",
+      "item": [
+        {
+          "name": "15 - PATCH statut en_cours (collecteur)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Statut en_cours', function () {",
+                  "  pm.expect(pm.response.json().data.statut).to.eql('en_cours');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token_collecteur}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"statut\": \"en_cours\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/signalements/{{signalement_id}}/statut", "host": ["{{base_url}}"], "path": ["signalements", "{{signalement_id}}", "statut"] },
+            "description": "Prise en charge (US-05). Transition en_attente -> en_cours."
+          },
+          "response": []
+        },
+        {
+          "name": "16 - PATCH statut collecte (collecteur)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Statut collecte', function () {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.data.statut).to.eql('collecte');",
+                  "  pm.expect(json.data.collecte_par).to.not.be.null;",
+                  "  pm.expect(json.data.collecte_at).to.not.be.null;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token_collecteur}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"statut\": \"collecte\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/signalements/{{signalement_id}}/statut", "host": ["{{base_url}}"], "path": ["signalements", "{{signalement_id}}", "statut"] },
+            "description": "Validation de la collecte (US-06). Transition en_cours -> collecte. collecte_par et collecte_at renseignes par le serveur."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Users (Sprint 2)",
+      "item": [
+        {
+          "name": "17 - GET users (gestionnaire)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Enveloppe data tableau', function () {",
+                  "  pm.expect(pm.response.json().data).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token_gestionnaire}}" }
+            ],
+            "url": { "raw": "{{base_url}}/users", "host": ["{{base_url}}"], "path": ["users"] },
+            "description": "Liste des comptes (US-25). Filtres query role et actif."
+          },
+          "response": []
+        },
+        {
+          "name": "18 - POST user collecteur (gestionnaire)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', function () { pm.response.to.have.status(201); });",
+                  "pm.collectionVariables.set('user_id', pm.response.json().data.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token_gestionnaire}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Collecteur Postman\",\n  \"email\": \"collecteur_postman@test.com\",\n  \"password\": \"password\",\n  \"role\": \"collecteur\",\n  \"zone_ids\": [1, 2]\n}"
+            },
+            "url": { "raw": "{{base_url}}/users", "host": ["{{base_url}}"], "path": ["users"] },
+            "description": "Cree un compte collecteur avec 2 zones (US-24). Stocke l'id dans {{user_id}}.\n\n⚠️ Si tu relances le runner, l'email existe deja -> 422. Solution : changer l'email ou migrate:fresh --seed."
+          },
+          "response": []
+        },
+        {
+          "name": "19 - PATCH user (gestionnaire)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Nom modifie', function () {",
+                  "  pm.expect(pm.response.json().data.name).to.eql('Collecteur Postman Modifie');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token_gestionnaire}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Collecteur Postman Modifie\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/users/{{user_id}}", "host": ["{{base_url}}"], "path": ["users", "{{user_id}}"] },
+            "description": "Modifie le nom d'un compte (US-26)."
+          },
+          "response": []
+        },
+        {
+          "name": "20 - DELETE user (gestionnaire)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 204', function () { pm.response.to.have.status(204); });",
+                  "pm.collectionVariables.set('user_id', '');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token_gestionnaire}}" }
+            ],
+            "url": { "raw": "{{base_url}}/users/{{user_id}}", "host": ["{{base_url}}"], "path": ["users", "{{user_id}}"] },
+            "description": "Desactive logiquement un compte (US-26, RM-13)."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Dashboard (Sprint 2)",
+      "item": [
+        {
+          "name": "21 - GET dashboard/stats (gestionnaire)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('5 indicateurs', function () {",
+                  "  const d = pm.response.json().data;",
+                  "  pm.expect(d).to.have.property('total');",
+                  "  pm.expect(d).to.have.property('par_statut');",
+                  "  pm.expect(d).to.have.property('par_zone');",
+                  "  pm.expect(d).to.have.property('derniers');",
+                  "  pm.expect(d).to.have.property('taux_collecte');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token_gestionnaire}}" }
+            ],
+            "url": { "raw": "{{base_url}}/dashboard/stats", "host": ["{{base_url}}"], "path": ["dashboard", "stats"] },
+            "description": "Statistiques du dashboard (US-07, dashboard.read). Retourne total, par_statut, par_zone, derniers, taux_collecte."
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}
