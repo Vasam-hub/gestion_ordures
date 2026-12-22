@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Dashboard;
 
 use App\Http\Controllers\Controller;
 use App\Models\Zone;
+use App\Services\ItineraireService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -20,6 +21,13 @@ class ZoneController extends Controller
             ->get();
 
         return view('dashboard.zones.index', compact('zones'));
+    }
+
+    public function show(Zone $zone, ItineraireService $itineraire): View
+    {
+        $itineraire = $itineraire->suggerer($zone);
+
+        return view('dashboard.zones.show', compact('zone', 'itineraire'));
     }
 
     public function create(): View

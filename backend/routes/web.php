@@ -36,6 +36,9 @@ Route::middleware(['auth', 'role:gestionnaire'])->group(function (): void {
     Route::post('/dashboard/zones', [ZoneController::class, 'store'])
         ->name('dashboard.zones.store');
 
+    Route::get('/dashboard/zones/{zone}', [ZoneController::class, 'show'])
+        ->name('dashboard.zones.show');
+
     Route::get('/dashboard/zones/{zone}/edit', [ZoneController::class, 'edit'])
         ->name('dashboard.zones.edit');
 
