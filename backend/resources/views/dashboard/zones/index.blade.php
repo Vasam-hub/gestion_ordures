@@ -42,6 +42,9 @@
                         <td>{{ $zone->nom }}</td>
                         <td>{{ $zone->description ?: 'Sans description' }}</td>
                         <td>
+                            <a class="btn btn-secondary" href="{{ route('dashboard.zones.show', $zone) }}">
+                                Voir
+                            </a>
                             <a class="btn btn-secondary" href="{{ route('dashboard.zones.edit', $zone) }}">
                                 Modifier
                             </a>
