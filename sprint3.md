@@ -161,3 +161,70 @@ Résultat attendu : accès refusé par le middleware `role:gestionnaire`.
 - [x] Suite complète `php artisan test` vérifiée.
 - [x] Compilation Blade vérifiée.
 - [ ] PR relue puis mergée sur `develop`.
+
+
+---
+
+## M1 — Backend API (US-28)
+
+### Commits M1
+
+- `7fbece4` — `fix: corriger l'emplacement des routes users et dashboard dans auth:sanctum`
+- `cfdf8d1` — `feat: ajouter l'endpoint de suggestion de tournée (US-28)`
+- `8d9954e` — `docs: mettre à jour Postman et README pour US-28`
+
+**Branche M1** : `feat/mano-sprint3-tournees-suggestion`
+
+### Ce qui est livré
+
+#### Endpoint
+
+| Méthode | URI | Rôle | Permission |
+|---|---|---|---|
+| GET | `/api/tournees/suggestion?zone_id={id}` | collecteur affecté ou gestionnaire | `signalement.read.zone` |
+
+- **Nom de route** : `api.tournees.suggestion`
+- **Middlewares** : `auth:sanctum` + `role:collecteur,gestionnaire`
+- **Validation** : `zone_id` requis, entier
+- **Zone inexistante** → 404 (`Zone::findOrFail`)
+- **Vérification contextuelle** : collecteur affecté à la zone ou gestionnaire (`SignalementPolicy::viewZone`). Citoyen → 403. Collecteur hors zone → 403 (non-divulgation).
+- **Option A** : appelle `ItineraireService::suggerer($zone)` (owner M3) — **ne réécrit pas l'algorithme**.
+- **RM-26** : `collecte` et sans-coordonnées exclus de `ordre_visite` ; les sans-coordonnées sont dans `signalements_sans_coordonnees`.
+- **Réponse 200** : `{ data: { zone, ordre_visite, distance_totale_km, temps_estime_total_min, signalements_sans_coordonnees } }`
+
+#### Code
+
+- `app/Http/Controllers/Api/TourneeController.php` — **nouveau** (`suggestion(Request $request, ItineraireService $itineraireService): JsonResponse`)
+- `app/Policies/SignalementPolicy.php` — **ajout** méthode `viewZone(User $user, Zone $zone): bool` + import `Zone`
+- `routes/api.php` — **ajout** route `GET /api/tournees/suggestion` (nom `api.tournees.suggestion`) + **fix** Sprint 2 : routes `/users` et `/dashboard/stats` remises dans le groupe `auth:sanctum`
+- `tests/Feature/TourneeSuggestionTest.php` — **nouveau** (10 tests, 23 assertions)
+
+#### Tests
+
+- **10 tests, 23 assertions** — `php artisan test --filter=TourneeSuggestionTest`
+- Couvre : collecteur affecté (200 + structure), collecteur non affecté (403), citoyen (403), gestionnaire (200), invité (401), zone inexistante (404), zone_id manquant (422), zone vide (200, ordre vide), signalements collectés exclus (RM-26), signalements sans coordonnées séparés (RM-26)
+
+#### Fix Sprint 2 (commit `7fbece4`)
+
+- **Problème** : les routes `/users` et `/dashboard/stats` étaient **hors du groupe `auth:sanctum`** → `$request->user()` = null dans `RoleMiddleware` → **401** sur `curl` avec `TOKEN_GESTIONNAIRE` (les tests PHPUnit passaient grâce à `Sanctum::actingAs`).
+- **Fix** : les routes `/users` et `/dashboard/stats` sont **remises dans le groupe `auth:sanctum`**.
+- **Impact** : le script `validate_api.sh` (16/21 avant) **devrait passer à 21/21** (à re-tester).
+
+#### Documentation
+
+- `docs/postman_collection.json` — dossier **Tournées (Sprint 3)** ajouté (3 requêtes : collecteur affecté, collecteur non affecté, gestionnaire). **24 endpoints** au total (Sprint 1 + 2 + 3), **7 dossiers**.
+- `README.md` — section **Tournées (US-28)** ajoutée.
+
+### Comment tester (M1)
+
+```bash
+cd backend
+
+# Tests M1 (tous verts)
+php artisan test --filter=TourneeSuggestionTest    # 10/10
+php artisan test --filter=UserTest                 # 29/29
+php artisan test --filter=DashboardStatsTest       # 6/6
+php artisan test --filter=SignalementStatutTest    # 12/12
+
+# Suite complète
+php artisan test
