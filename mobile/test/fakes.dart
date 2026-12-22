@@ -1,10 +1,12 @@
 import 'package:mobile/models/enums.dart';
+import 'package:mobile/models/itineraire.dart';
 import 'package:mobile/models/signalement.dart';
 import 'package:mobile/models/user.dart';
 import 'package:mobile/models/zone.dart';
 import 'package:mobile/services/api_client.dart';
 import 'package:mobile/services/auth_service.dart';
 import 'package:mobile/services/signalement_service.dart';
+import 'package:mobile/services/tournee_service.dart';
 import 'package:mobile/services/zone_service.dart';
 
 /// Faux service de signalements pour les tests widget.
@@ -176,5 +178,30 @@ class FakeZoneService implements ZoneService {
     listCalls++;
     if (listError != null) throw listError!;
     return List.of(_zones);
+  }
+}
+
+/// Faux service d'itinéraire (US-28).
+///
+/// Option A : l'algorithme vit côté serveur. Ce faux renvoie un ordre de visite
+/// déjà calculé, ce qui permet de tester le rendu sans réseau et sans réécrire
+/// l'algorithme dans les tests.
+class FakeTourneeService implements TourneeService {
+  FakeTourneeService({this.itineraire, this.error});
+
+  /// Itinéraire renvoyé par [suggestion]. Requis si [error] est null.
+  final Itineraire? itineraire;
+
+  /// Exception levée à la demande (403, 404, 422, réseau).
+  final Object? error;
+
+  /// Identifiants de zone reçus par [suggestion], dans l'ordre des appels.
+  final List<int> suggestionCalls = [];
+
+  @override
+  Future<Itineraire> suggestion(int zoneId) async {
+    suggestionCalls.add(zoneId);
+    if (error != null) throw error!;
+    return itineraire!;
   }
 }
