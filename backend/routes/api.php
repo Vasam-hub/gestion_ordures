@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\SignalementController;
 use App\Http\Controllers\Api\ZoneController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\UserController;
+use App\Http\Controllers\Api\DashboardController;
 
 /*
 |--------------------------------------------------------------------------
@@ -53,4 +54,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/users', [UserController::class, 'store']);
         Route::patch('/users/{user}', [UserController::class, 'update']);
         Route::delete('/users/{user}', [UserController::class, 'destroy']);
+    });
+    // Dashboard : statistiques (US-07, permission dashboard.read).
+    Route::middleware('role:gestionnaire')->group(function () {
+        Route::get('/dashboard/stats', [DashboardController::class, 'stats']);
     });
