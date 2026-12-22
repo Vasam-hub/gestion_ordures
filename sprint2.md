@@ -397,3 +397,167 @@ php artisan test --filter=DashboardStatsTest    # 6/6
 php artisan test
 # → 85 passed, 12 failed (3 ZoneDashboardTest M3 + 9 cascade)
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+## Journal de clôture M2 — Sprint 2
+
+### Ce qui est livré
+
+**Écran collecteur complet (US-04, US-05, US-06, US-10, US-23) :**
+- `CollectorHomeScreen` affiche la liste des signalements des zones affectées au collecteur, triés par ancienneté (US-04, US-10).
+- Bouton « Prendre en charge » sur les signalements `en_attente` → PATCH `/api/signalements/{id}/statut` avec `{statut: 'en_cours'}` (US-05).
+- Bouton « Valider la collecte » sur les signalements `en_cours` → PATCH avec `{statut: 'collecte'}` (US-06).
+- Badge de statut couleur + icône + libellé (P4) pour les trois états.
+- États chargement / erreur / vide / contenu (P7) avec messages actionnables.
+- Collecteur sans zone affectée : liste vide avec message explicite.
+- Collecteur avec plusieurs zones : voit les signalements de toutes ses zones.
+- Bouton « Ouvrir dans Maps » (US-23) sur les signalements portant des coordonnées GPS, ouvre l'application de cartes native via URL HTTPS Google Maps.
+- Une seule action primaire par carte (P3), cibles ≥ 44 px (P8).
+- Déconnexion conforme à D20 (`pushAndRemoveUntil`).
+
+**Widget partagé `CarteSignalement` (P6) :**
+- Extrait dans `lib/widgets/carte_signalement.dart`.
+- Utilisé par `CitizenHomeScreen` et `CollectorHomeScreen`.
+- Affiche zone, description (si présente), badge de statut, date relative.
+- Action collecteur optionnelle (bouton primaire).
+- Bouton Maps optionnel (secondaire, `OutlinedButton.icon`).
+
+**Formulaire citoyen avec position GPS (US-14) :**
+- Bouton secondaire « Utiliser ma position » sous le champ description dans `CitizenHomeScreen`.
+- Plugin `geolocator` pour récupérer latitude/longitude.
+- Permissions Android `ACCESS_COARSE_LOCATION` et `ACCESS_FINE_LOCATION` ajoutées dans `AndroidManifest.xml`.
+- Position stockée dans l'état local du formulaire, envoyée au POST `/api/signalements` si fournie (RM-17 : les deux ou aucun).
+- Signaler sans position reste possible (zone seule obligatoire).
+- Gestion des erreurs : permission refusée, GPS désactivé, erreur technique.
+
+**Tests widget automatisés :**
+- `test/collector_home_screen_test.dart` : 6 tests (liste, tri, états vide/erreur, transitions de statut).
+- `test/carte_signalement_test.dart` : 7 tests (badges, actions, affichage conditionnel).
+- `test/citizen_home_screen_test.dart` : 4 tests (liste vide, création, affichage).
+- `test/login_screen_test.dart` : 5 tests (rendu, erreurs 401/422, redirection).
+- `test/register_screen_test.dart` : 3 tests (rendu, erreurs 422, auto-login).
+- Total : 27 tests, tous passent (`flutter test` → `All tests passed!`).
+- Faux services injectables (`FakeSignalementService`, `FakeAuthService`, `FakeZoneService`) dans `test/fakes.dart`.
+
+**Injection de dépendance pour testabilité :**
+- Paramètres optionnels `signalementService`, `authService`, `zoneService` dans les constructeurs des écrans.
+- En production : `null`, les singletons sont utilisés.
+- En test : faux services injectés, aucun réseau ni plugin de stockage.
+
+**Relecture de la partie mobile du README :**
+- Commandes `flutter run` avec `--dart-define=API_BASE_URL=...` selon la cible (Chrome, émulateur Android, téléphone physique).
+- Parcours collecteur documenté (connexion, liste, prise en charge, validation, Maps).
+- Base de test `gestion_ordures_test` documentée.
+- Vérifications avant PR (`flutter analyze`, `flutter test`, `grep` D18/D20).
+
+**Documentation de l'exception localisation :**
+- Ajout dans `docs/07_ARCHITECTURE.md` section 9 : permissions `ACCESS_COARSE_LOCATION` et `ACCESS_FINE_LOCATION` pour US-14.
+
+**Dépendances ajoutées :**
+- `geolocator: ^14.2.0` (US-14).
+- `url_launcher: ^6.x` (US-23).
+
+### Ce qui est abandonné ou reporté
+
+- **US-28 (optimisation d'itinéraire)** : planifiée au Sprint 3, aucun travail au Sprint 2.
+- **US-21/US-22 (gestion des poubelles)** : Could, non implémenté.
+- **US-13 (photo)** : Could, non implémenté.
+- **US-15 (export CSV)** : Could, non implémenté.
+- **US-27 (vérification d'email)** : abandonnée (Won't), D17 marquée abandonnée.
+
+### Écarts par rapport au plan
+
+1. **Option UX « collecté reste visible avec badge »** : le plan de Sprint 2 laissait le choix entre « retire de la liste active » et « marque collecté ». J'ai retenu la seconde option : après validation, le signalement reste visible avec le badge vert « Collecté » et aucun bouton d'action. Raison : le badge est la confirmation, aucun composant neuf à inventer (le Design System ne documente ni SnackBar ni bandeau de succès), et le collecteur garde la trace de sa tournée. L'UML (diagramme 6) dit « Retire le signalement de la liste active », mais le plan de sprint autorise explicitement l'autre option.
+
+2. **Injection optionnelle des services** : les écrans acceptent des paramètres `signalementService`, `authService`, `zoneService` dans leurs constructeurs. En production, ces paramètres sont `null` et les singletons sont utilisés. En test, des faux services sont injectés. Cet écart n'était pas prévu dans le plan, mais il est nécessaire pour écrire des tests widget déterministes sans réseau ni plugin de stockage. Les appels `const CollectorHomeScreen()` existants restent valides.
+
+3. **Correctif du message d'erreur effacé par la resynchronisation** : après une erreur 422 (transition refusée), l'écran resynchronise la liste pour refléter l'état serveur. Initialement, `_loadSignalements` effaçait `_errorMessage`, donc le message disparaissait immédiatement. Correctif : paramètre `clearError` ajouté à `_loadSignalements`, passé à `false` lors des resynchronisations après erreur. Ce bug a été détecté par le test widget « une transition refusee affiche le message du serveur ».
+
+4. **URL HTTPS Google Maps plutôt que schéma `geo:`** (US-23) : le plan autorisait les deux. J'ai retenu `https://www.google.com/maps/search/?api=1&query=lat,lng` avec `LaunchMode.externalApplication`. Raison : fonctionne sur Android (ouvre Maps ou le navigateur) et sur Chrome (itération visuelle D19), alors que `geo:` n'a aucun gestionnaire sur Chrome. Pas de `canLaunchUrl` pour éviter d'ajouter une troisième exception dans `AndroidManifest.xml` (requérirait des entrées `<queries>`).
+
+5. **Exception localisation dans `AndroidManifest.xml`** : ajout de `ACCESS_COARSE_LOCATION` et `ACCESS_FINE_LOCATION`. Documenté dans `07_ARCHITECTURE.md` section 9. Seules les permissions de premier plan sont demandées, pas de localisation en arrière-plan.
+
+### Bugs connus
+
+- Aucun bug connu sur le périmètre M2 après tests automatisés (27 tests verts) et tests manuels sur Chrome.
+- Le parcours collecteur complet (US-05, US-06) nécessite que M1 ait mergé `PATCH /api/signalements/{id}/statut`. Au moment de la clôture, cette PR n'est pas encore mergée, donc les tests réels de US-05/US-06 sont en attente. Le code mobile est livré et câblé, vérifié via `route:list` (3 routes GET/POST signalements présentes, PATCH absent).
+
+### Comment tester
+
+**Prérequis :**
+1. Backend Laravel démarré : `cd backend && php artisan serve`.
+2. Base de données migrée et seedée : `php artisan migrate:fresh --seed`.
+3. PR de M1 (`PATCH /api/signalements/{id}/statut`) mergée sur `develop` pour tester US-05/US-06.
+
+**Parcours collecteur sur Chrome (D19) :**
+```bash
+cd mobile
+flutter run -d chrome --no-web-resources-cdn --dart-define=API_BASE_URL=http://localhost:8000/api
+```
+1. Connexion : `collecteur1@test.com` / `password`.
+2. Liste des signalements des zones affectées, triés du plus ancien au plus récent (US-04, US-10).
+3. Sur un signalement « En attente », cliquer « Prendre en charge » → badge passe à « En cours » (US-05).
+4. Cliquer « Valider la collecte » → badge passe à « Collecté », plus de bouton d'action (US-06).
+5. Sur un signalement avec coordonnées GPS, cliquer « Ouvrir dans Maps » → Google Maps s'ouvre (US-23).
+6. Déconnexion → retour au login, bouton retour du navigateur ne ramène pas sur l'accueil (D20).
+
+**Parcours collecteur sur émulateur Android (validation de référence D19) :**
+```bash
+flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8000/api
+```
+Même parcours que Chrome. Vérifier que le bouton retour matériel depuis l'accueil quitte l'application (D20).
+
+**Parcours citoyen avec position GPS (US-14) :**
+```bash
+flutter run --dart-define=API_BASE_URL=http://localhost:8000/api
+```
+1. Connexion : `citoyen1@test.com` / `password`.
+2. Choisir une zone, taper une description.
+3. Cliquer « Utiliser ma position » → accepter la permission → le libellé change pour afficher les coordonnées.
+4. Cliquer « Signaler » → le signalement apparaît avec le badge « En attente ».
+5. Se déconnecter, se reconnecter en collecteur → le signalement affiche le bouton « Ouvrir dans Maps » (US-23).
+
+**Vérifications automatisées :**
+```bash
+cd mobile
+dart format lib test
+flutter analyze
+flutter test
+grep -rn "flutter/material.dart" lib test    # doit être vide (D18)
+grep -rn "pushReplacement" lib              # doit être vide (D20)
+```
+Attendu : `No issues found!`, `All tests passed!`, les deux `grep` vides.
+
+### Leçons pour le sprint suivant
+
+1. **Vérifier les formats de réponse API réels avant de coder le parsing.** Au Sprint 1, j'avais inventé des formats qui ne correspondaient pas à ce que M1 livrait (enveloppes, noms de champs). Au Sprint 2, j'ai lu les `Resources` Laravel avant d'écrire les `fromJson`, ce qui a évité des allers-retours.
+
+2. **Vérifier que les endpoints existent vraiment avant de tester.** `php artisan route:list` confirme quelles routes sont enregistrées. Tester US-05/US-06 avant le merge de M1 aurait fait perdre du temps à debugguer un 404 qui n'est pas un bug mobile.
+
+3. **Les tests widget avec injection de faux services sont essentiels.** Ils ont révélé un bug réel (message d'erreur effacé par la resynchronisation) qui serait passé inaperçu en test manuel. L'injection optionnelle dans les constructeurs est un pattern simple qui ne complique pas le code de production.
+
+4. **La documentation des exceptions aux fichiers générés doit être faite avant de coder.** Ajouter les permissions Android sans documenter dans `07_ARCHITECTURE.md` aurait violé la règle 2 de conformité. J'ai amendé le document d'abord, puis ajouté les permissions.
+
+5. **Un seul mécanisme par responsabilité.** Au Sprint 1, j'avais deux sources de vérité pour la navigation (état + Navigator). Au Sprint 2, j'ai conservé `pushAndRemoveUntil` pour toutes les transitions d'authentification (D20), y compris le logout du collecteur. Cohérence maintenue.
+
+6. **Les Should conditionnels ne doivent pas bloquer les Must.** US-14 et US-23 ont été implémentés après US-04/US-05/US-06 et les tests widget. Si le temps avait manqué, ils auraient été reportés sans impact sur les critères de sortie Must.
+
+---
+
+**Prochaine étape :** attendre le merge de la PR de M1 (`PATCH /api/signalements/{id}/statut`), puis tester le parcours collecteur complet sur Chrome et émulateur Android. Si les tests passent, créer la PR de M2 vers `develop`, demander une revue à M1 ou M3, et merger.
+

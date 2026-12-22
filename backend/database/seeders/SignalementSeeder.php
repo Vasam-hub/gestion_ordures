@@ -16,8 +16,12 @@ use Illuminate\Support\Carbon;
  * - 3 en_cours (créés par les citoyens)
  * - 2 collecte avec collecte_par et collecte_at renseignés (RM-11)
  *
- * statut, citoyen_id, collecte_par et collecte_at ne sont pas dans $fillable
- * du modèle Signalement (assignés par le serveur) : on les affecte directement.
+ * Chaque signalement porte des coordonnées GPS réalistes pour Cotonou (Bénin),
+ * ce qui permet de tester US-23 (ouvrir dans Maps) dès le Sprint 2.
+ *
+ * statut, citoyen_id, collecte_par, collecte_at, latitude et longitude ne sont
+ * pas dans $fillable du modèle Signalement (assignés par le serveur) : on les
+ * affecte directement.
  */
 class SignalementSeeder extends Seeder
 {
@@ -39,6 +43,8 @@ class SignalementSeeder extends Seeder
             citoyen: $citoyen1,
             statut: StatutSignalement::EnAttente,
             description: "Poubelle pleine devant le marché de Zogbo.",
+            latitude: 6.3654,
+            longitude: 2.4183,
             creeLe: now()->subDays(5),
         );
 
@@ -47,6 +53,8 @@ class SignalementSeeder extends Seeder
             citoyen: $citoyen2,
             statut: StatutSignalement::EnAttente,
             description: "Dépôt sauvage au bord de la rue 12.5.",
+            latitude: 6.3712,
+            longitude: 2.4256,
             creeLe: now()->subDays(4),
         );
 
@@ -55,6 +63,8 @@ class SignalementSeeder extends Seeder
             citoyen: $citoyen3,
             statut: StatutSignalement::EnAttente,
             description: "Poubelle pleine au carrefour de Fidjrossè.",
+            latitude: 6.3489,
+            longitude: 2.3987,
             creeLe: now()->subDays(4),
         );
 
@@ -63,6 +73,8 @@ class SignalementSeeder extends Seeder
             citoyen: $citoyen1,
             statut: StatutSignalement::EnAttente,
             description: "Ordures accumulées devant la boutique.",
+            latitude: 6.3521,
+            longitude: 2.4012,
             creeLe: now()->subDays(3),
         );
 
@@ -71,6 +83,8 @@ class SignalementSeeder extends Seeder
             citoyen: $citoyen2,
             statut: StatutSignalement::EnAttente,
             description: "Poubelle pleine près du point d'eau.",
+            latitude: 6.3845,
+            longitude: 2.4389,
             creeLe: now()->subDays(2),
         );
 
@@ -80,6 +94,8 @@ class SignalementSeeder extends Seeder
             citoyen: $citoyen3,
             statut: StatutSignalement::EnCours,
             description: "Poubelle pleine au bord de la voie principale.",
+            latitude: 6.3678,
+            longitude: 2.4195,
             creeLe: now()->subDays(2),
         );
 
@@ -88,6 +104,8 @@ class SignalementSeeder extends Seeder
             citoyen: $citoyen2,
             statut: StatutSignalement::EnCours,
             description: "Dépôt sauvage derrière le marché.",
+            latitude: 6.3495,
+            longitude: 2.4023,
             creeLe: now()->subDays(1),
         );
 
@@ -96,6 +114,8 @@ class SignalementSeeder extends Seeder
             citoyen: $citoyen1,
             statut: StatutSignalement::EnCours,
             description: "Poubelle pleine à l'entrée du quartier.",
+            latitude: 6.3867,
+            longitude: 2.4412,
             creeLe: now()->subDays(1),
         );
 
@@ -105,7 +125,9 @@ class SignalementSeeder extends Seeder
             citoyen: $citoyen1,
             statut: StatutSignalement::Collecte,
             description: "Poubelle pleine devant la pharmacie.",
-            collectePar: $collecteur1, // collecteur1 est affecté à la Zone A
+            latitude: 6.3698,
+            longitude: 2.4221,
+            collectePar: $collecteur1,
             collecteLe: now()->subDay(),
             creeLe: now()->subDays(3),
         );
@@ -115,15 +137,18 @@ class SignalementSeeder extends Seeder
             citoyen: $citoyen3,
             statut: StatutSignalement::Collecte,
             description: "Ordures au niveau de l'arrêt de bus.",
-            collectePar: $collecteur2, // collecteur2 est affecté à la Zone B
+            latitude: 6.3534,
+            longitude: 2.4045,
+            collectePar: $collecteur2,
             collecteLe: now()->subHours(6),
             creeLe: now()->subDays(2),
         );
     }
 
     /**
-     * Crée un signalement. statut, citoyen_id, collecte_par et collecte_at sont
-     * affectés directement car ils ne sont pas dans $fillable.
+     * Crée un signalement. statut, citoyen_id, collecte_par, collecte_at,
+     * latitude et longitude sont affectés directement car ils ne sont pas dans
+     * $fillable.
      *
      * created_at est échelonné pour que le tri par ancienneté (US-10) soit
      * démontrable dès le Sprint 1.
@@ -133,6 +158,8 @@ class SignalementSeeder extends Seeder
         User $citoyen,
         StatutSignalement $statut,
         ?string $description = null,
+        ?float $latitude = null,
+        ?float $longitude = null,
         ?User $collectePar = null,
         ?Carbon $collecteLe = null,
         ?Carbon $creeLe = null,
@@ -142,6 +169,14 @@ class SignalementSeeder extends Seeder
         $signalement->citoyen_id = $citoyen->id;
         $signalement->statut = $statut;
         $signalement->description = $description;
+
+        if ($latitude !== null) {
+            $signalement->latitude = $latitude;
+        }
+
+        if ($longitude !== null) {
+            $signalement->longitude = $longitude;
+        }
 
         if ($collectePar !== null) {
             $signalement->collecte_par = $collectePar->id;
