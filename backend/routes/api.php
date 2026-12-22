@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\SignalementController;
 use App\Http\Controllers\Api\ZoneController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Api\UserController;
 
 /*
 |--------------------------------------------------------------------------
@@ -45,3 +46,11 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::patch('/signalements/{signalement}/statut', [SignalementController::class, 'updateStatut'])
         ->middleware('role:collecteur,gestionnaire');
 });
+    // Comptes collecteur et gestionnaire (US-24, US-25, US-26, US-12, RM-21).
+    // Le middleware filtre le rôle (niveau 1), la Policy le confirme (niveau 2).
+    Route::middleware('role:gestionnaire')->group(function () {
+        Route::get('/users', [UserController::class, 'index']);
+        Route::post('/users', [UserController::class, 'store']);
+        Route::patch('/users/{user}', [UserController::class, 'update']);
+        Route::delete('/users/{user}', [UserController::class, 'destroy']);
+    });
