@@ -133,3 +133,6 @@ $RECYCLE.BIN/
 # ───────────────────────────────────────────────────────────────────────
 *.log
 !docs/*.log
+# Postman (config locale, tokens, pas à commiter)
+.postman/
+postman/

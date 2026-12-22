@@ -4,6 +4,8 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\SignalementController;
 use App\Http\Controllers\Api\ZoneController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Api\UserController;
+use App\Http\Controllers\Api\DashboardController;
 
 /*
 |--------------------------------------------------------------------------
@@ -38,4 +40,22 @@ Route::middleware('auth:sanctum')->group(function () {
     // Signalements : création réservée au citoyen (signalement.create, RM-02).
     Route::post('/signalements', [SignalementController::class, 'store'])
         ->middleware('role:citoyen');
+
+            // Signalements : changement de statut (collecteur affecté ou gestionnaire,
+    // RM-05, RM-09). Le middleware filtre le rôle (niveau 1), la Policy le
+    // confirme (niveau 2).
+    Route::patch('/signalements/{signalement}/statut', [SignalementController::class, 'updateStatut'])
+        ->middleware('role:collecteur,gestionnaire');
 });
+    // Comptes collecteur et gestionnaire (US-24, US-25, US-26, US-12, RM-21).
+    // Le middleware filtre le rôle (niveau 1), la Policy le confirme (niveau 2).
+    Route::middleware('role:gestionnaire')->group(function () {
+        Route::get('/users', [UserController::class, 'index']);
+        Route::post('/users', [UserController::class, 'store']);
+        Route::patch('/users/{user}', [UserController::class, 'update']);
+        Route::delete('/users/{user}', [UserController::class, 'destroy']);
+    });
+    // Dashboard : statistiques (US-07, permission dashboard.read).
+    Route::middleware('role:gestionnaire')->group(function () {
+        Route::get('/dashboard/stats', [DashboardController::class, 'stats']);
+    });
