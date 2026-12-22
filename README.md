@@ -1,39 +1,3 @@
-# 📄 README actuel lu — voici la version mise à jour (Sprint 2)
-
-## Ce que le README actuel couvre (Sprint 1)
-
-- **Périmètre MVP** (Sprint 1 + Sprint 2 — déjà complet, mentionne "gestionnaire crée comptes collecteurs" ✅)
-- **Hors périmètre** ✅
-- **Stack** ✅ (⚠️ dit "Laravel 11" — **on est sur Laravel 12** — **à corriger**)
-- **Architecture** ✅
-- **Installation backend/mobile** ✅ (⚠️ `mobile/lib/config/api_config.dart` — **pas sûr que ce fichier existe** — M2 a peut-être changé)
-- **Comptes de démo** ✅ (⚠️ 1 gestionnaire, 1 collecteur, 1 citoyen — **le prompt Sprint 1 disait 3 citoyens + 2 collecteurs** — **à vérifier avec le seed actuel**)
-- **Rôles** ✅
-- **Workflow Git** ✅ (⚠️ dit `feat/<pseudo>-<sujet>` — **OK** ; **conventions de commit** avec `<portée>` — **à vérifier** : CONTRIBUTING dit `<type>: <description>` **sans portée**)
-- **Équipe** ✅
-- **Infrastructure** ✅
-- **Licence** ✅
-
-## Ce qui manque (Sprint 2)
-
-- **Nouveaux endpoints** (PATCH statut, Users, Dashboard)
-- **Nouveaux tests** (SignalementStatutTest 12, UserTest 29, DashboardStatsTest 6)
-- **Collection Postman** (`docs/postman_collection.json`)
-- **Script curl** (`backend/scripts/validate_api.sh` — 16/21)
-- **Factories** (`ZoneFactory`, `OrganisationFactory`)
-- **Tests PHPUnit** (`php artisan test` — 92 tests M1)
-- **Base de test** (`gestion_ordures_test`)
-- **Mention 12 FAIL** (3 `ZoneDashboardTest` M3 + 9 cascade)
-- **CORS de dev (D19)** — **pas dans le README actuel** — **à ajouter**
-- **Note `MustVerifyEmail`** (US-27 abandonnée — **pas de middleware `verified`**)
-
----
-
-## README mis à jour — version complète (Sprint 1 + Sprint 2)
-
-**Copie-colle tout** dans `README.md` (à la racine). **J'ai conservé le ton et la structure du README actuel** — **ajouté** les sections Sprint 2 — **corrigé** Laravel 11 → 12.
-
-```markdown
 # Gestion des Ordures - Bénin
 
 Solution numérique qui permet aux citoyens de signaler une poubelle pleine, aux collecteurs de visualiser les points à ramasser par zone et de valider la collecte, et aux gestionnaires de suivre l'état des signalements via un tableau de bord.
