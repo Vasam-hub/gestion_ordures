@@ -1,8 +1,8 @@
 {
   "info": {
-    "name": "Gestion Ordures - API Sprint 1+2",
+    "name": "Gestion Ordures - API Sprint 1+2+3",
     "_postman_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567891",
-    "description": "Collection Postman pour l'API Laravel du projet Gestion des Ordures Ménagères (Sprint 1 + Sprint 2).\n\nEndpoints : Auth (register, login, me, logout), Zones (index, store, update, destroy), Signalements (index, store, show), Statut signalement (PATCH), Users (GET, POST, PATCH, DELETE), Dashboard (GET stats).\n\nOrdre du Collection Runner : register -> login citoyen -> login gestionnaire -> me -> logout -> re-login citoyen -> GET zones -> POST zone -> PATCH zone -> DELETE zone -> POST signalement -> GET signalements -> GET signalement/{id} -> PATCH statut (en_cours) -> PATCH statut (collecte) -> GET users -> POST user (collecteur) -> PATCH user -> DELETE user -> GET dashboard/stats.\n\n⚠️ Le logout révoque le token : un re-login citoyen est nécessaire avant les étapes 10-12.\n⚠️ Les messages 422 sont en français (configurés dans les Form Requests).",
+    "description": "Collection Postman pour l'API Laravel du projet Gestion des Ordures Ménagères (Sprint 1 + Sprint 2 + Sprint 3).\n\nEndpoints : Auth (register, login, me, logout), Zones (index, store, update, destroy), Signalements (index, store, show), Statut signalement (PATCH), Users (GET, POST, PATCH, DELETE), Dashboard (GET stats), Tournées (GET suggestion — US-28).\n\n⚠️ Le logout révoque le token : un re-login citoyen est nécessaire avant les étapes 10-12.\n⚠️ Les messages 422 sont en français (configurés dans les Form Requests).\n⚠️ US-28 : l'algorithme d'optimisation est UNIQUE (App\\Services\\ItineraireService, owner M3) — Option A.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -53,28 +53,9 @@
               "raw": "{\n  \"name\": \"Citoyen Postman\",\n  \"email\": \"citoyen_postman@test.com\",\n  \"password\": \"password\",\n  \"password_confirmation\": \"password\"\n}"
             },
             "url": { "raw": "{{base_url}}/register", "host": ["{{base_url}}"], "path": ["register"] },
-            "description": "Crée un compte citoyen. Le rôle est toujours citoyen (ignoré s'il est fourni). Stocke le token dans {{token}}.\n\n⚠️ Si tu relances le runner, l'email citoyen_postman@test.com existe déjà -> 422. Solution : changer l'email ou migrate:fresh --seed."
+            "description": "Crée un compte citoyen. Le rôle est toujours citoyen (ignoré s'il est fourni). Stocke le token dans {{token}}."
           },
-          "response": [
-            {
-              "name": "201 Created",
-              "originalRequest": { "method": "POST", "header": [], "body": { "mode": "raw", "raw": "" }, "url": { "raw": "{{base_url}}/register" } },
-              "status": "Created",
-              "code": 201,
-              "_postman_previewlanguage": "json",
-              "header": [{ "key": "Content-Type", "value": "application/json" }],
-              "body": "{\n  \"data\": {\n    \"user\": {\n      \"id\": 11,\n      \"name\": \"Citoyen Postman\",\n      \"email\": \"citoyen_postman@test.com\",\n      \"role\": \"citoyen\",\n      \"organisation_id\": null,\n      \"actif\": true,\n      \"created_at\": \"2026-01-15T14:30:00.000000Z\",\n      \"updated_at\": \"2026-01-15T14:30:00.000000Z\"\n    },\n    \"token\": \"1|abcdef1234567890...\"\n  }\n}"
-            },
-            {
-              "name": "422 Unprocessable Entity (email deja utilise)",
-              "originalRequest": { "method": "POST", "header": [], "body": { "mode": "raw", "raw": "" }, "url": { "raw": "{{base_url}}/register" } },
-              "status": "Unprocessable Entity",
-              "code": 422,
-              "_postman_previewlanguage": "json",
-              "header": [{ "key": "Content-Type", "value": "application/json" }],
-              "body": "{\n  \"message\": \"Cet email est deja utilise.\",\n  \"errors\": {\n    \"email\": [\"Cet email est deja utilise.\"]\n  }\n}"
-            }
-          ]
+          "response": []
         },
         {
           "name": "02 - Login (citoyen)",
@@ -108,26 +89,7 @@
             "url": { "raw": "{{base_url}}/login", "host": ["{{base_url}}"], "path": ["login"] },
             "description": "Connexion citoyen. Stocke le token dans {{token}}."
           },
-          "response": [
-            {
-              "name": "200 OK",
-              "originalRequest": { "method": "POST", "header": [], "body": { "mode": "raw", "raw": "" }, "url": { "raw": "{{base_url}}/login" } },
-              "status": "OK",
-              "code": 200,
-              "_postman_previewlanguage": "json",
-              "header": [{ "key": "Content-Type", "value": "application/json" }],
-              "body": "{\n  \"data\": {\n    \"user\": {\n      \"id\": 3,\n      \"name\": \"Citoyen 1\",\n      \"email\": \"citoyen1@test.com\",\n      \"role\": \"citoyen\",\n      \"organisation_id\": null,\n      \"actif\": true,\n      \"created_at\": \"2026-01-15T14:00:00.000000Z\",\n      \"updated_at\": \"2026-01-15T14:00:00.000000Z\"\n    },\n    \"token\": \"1|abcdef1234567890...\"\n  }\n}"
-            },
-            {
-              "name": "401 Unauthorized (identifiants invalides)",
-              "originalRequest": { "method": "POST", "header": [], "body": { "mode": "raw", "raw": "" }, "url": { "raw": "{{base_url}}/login" } },
-              "status": "Unauthorized",
-              "code": 401,
-              "_postman_previewlanguage": "json",
-              "header": [{ "key": "Content-Type", "value": "application/json" }],
-              "body": "{\n  \"message\": \"Identifiants invalides.\"\n}"
-            }
-          ]
+          "response": []
         },
         {
           "name": "03 - Login (gestionnaire)",
@@ -556,7 +518,7 @@
               "raw": "{\n  \"statut\": \"collecte\"\n}"
             },
             "url": { "raw": "{{base_url}}/signalements/{{signalement_id}}/statut", "host": ["{{base_url}}"], "path": ["signalements", "{{signalement_id}}", "statut"] },
-            "description": "Validation de la collecte (US-06). Transition en_cours -> collecte. collecte_par et collecte_at renseignes par le serveur."
+            "description": "Validation de la collecte (US-06). Transition en_cours -> collecte."
           },
           "response": []
         }
@@ -618,7 +580,7 @@
               "raw": "{\n  \"name\": \"Collecteur Postman\",\n  \"email\": \"collecteur_postman@test.com\",\n  \"password\": \"password\",\n  \"role\": \"collecteur\",\n  \"zone_ids\": [1, 2]\n}"
             },
             "url": { "raw": "{{base_url}}/users", "host": ["{{base_url}}"], "path": ["users"] },
-            "description": "Cree un compte collecteur avec 2 zones (US-24). Stocke l'id dans {{user_id}}.\n\n⚠️ Si tu relances le runner, l'email existe deja -> 422. Solution : changer l'email ou migrate:fresh --seed."
+            "description": "Cree un compte collecteur avec 2 zones (US-24). Stocke l'id dans {{user_id}}."
           },
           "response": []
         },
@@ -712,7 +674,92 @@
               { "key": "Authorization", "value": "Bearer {{token_gestionnaire}}" }
             ],
             "url": { "raw": "{{base_url}}/dashboard/stats", "host": ["{{base_url}}"], "path": ["dashboard", "stats"] },
-            "description": "Statistiques du dashboard (US-07, dashboard.read). Retourne total, par_statut, par_zone, derniers, taux_collecte."
+            "description": "Statistiques du dashboard (US-07, dashboard.read)."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Tournées (Sprint 3)",
+      "item": [
+        {
+          "name": "22 - GET tournee/suggestion (collecteur affecte)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Structure itineraire', function () {",
+                  "  const d = pm.response.json().data;",
+                  "  pm.expect(d).to.have.property('zone');",
+                  "  pm.expect(d).to.have.property('ordre_visite');",
+                  "  pm.expect(d).to.have.property('distance_totale_km');",
+                  "  pm.expect(d).to.have.property('temps_estime_total_min');",
+                  "  pm.expect(d).to.have.property('signalements_sans_coordonnees');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token_collecteur}}" }
+            ],
+            "url": { "raw": "{{base_url}}/tournees/suggestion?zone_id={{zone_id}}", "host": ["{{base_url}}"], "path": ["tournees", "suggestion"], "query": [{ "key": "zone_id", "value": "{{zone_id}}" }] },
+            "description": "Suggestion d'itinéraire (US-28) pour un collecteur affecté à la zone -> 200."
+          },
+          "response": []
+        },
+        {
+          "name": "23 - GET tournee/suggestion (collecteur non affecte -> 403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 403', function () { pm.response.to.have.status(403); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token_collecteur}}" }
+            ],
+            "url": { "raw": "{{base_url}}/tournees/suggestion?zone_id={{zone_id}}", "host": ["{{base_url}}"], "path": ["tournees", "suggestion"], "query": [{ "key": "zone_id", "value": "{{zone_id}}" }] },
+            "description": "Collecteur non affecté à la zone -> 403 (non-divulgation)."
+          },
+          "response": []
+        },
+        {
+          "name": "24 - GET tournee/suggestion (gestionnaire)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token_gestionnaire}}" }
+            ],
+            "url": { "raw": "{{base_url}}/tournees/suggestion?zone_id={{zone_id}}", "host": ["{{base_url}}"], "path": ["tournees", "suggestion"], "query": [{ "key": "zone_id", "value": "{{zone_id}}" }] },
+            "description": "Gestionnaire -> 200 pour toute zone."
           },
           "response": []
         }

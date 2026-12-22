@@ -389,3 +389,8 @@ Pour les tests, deux factories ont été ajoutées dans `backend/database/factor
 
 Projet académique - Tous droits réservés
 ```
+
+### Tournées (US-28)
+| Méthode | URI | Rôle | Réponse |
+|---|---|---|---|
+| GET | `/tournees/suggestion?zone_id={id}` | collecteur affecté ou gestionnaire | 200 `{ data: { zone, ordre_visite, distance_totale_km, temps_estime_total_min, signalements_sans_coordonnees } }` (403 hors périmètre, 404 zone inexistante, 422 zone_id manquant) |

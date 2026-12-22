@@ -5,6 +5,7 @@ namespace App\Policies;
 use App\Enums\RoleUtilisateur;
 use App\Models\Signalement;
 use App\Models\User;
+use App\Models\Zone;
 
 /**
  * Permissions sur les signalements (04_RBAC.md, niveau 2).
@@ -48,6 +49,21 @@ class SignalementPolicy
             RoleUtilisateur::Gestionnaire => true,
             RoleUtilisateur::Collecteur => $user->zones()
                 ->where('zones.id', $signalement->zone_id)
+                ->exists(),
+            RoleUtilisateur::Citoyen => false,
+        };
+    }
+        /**
+     * signalement.read.zone : collecteur affecté à la zone, ou gestionnaire.
+     * Utilisé par TourneeController::suggestion (US-28).
+     * Citoyen refusé. Collecteur hors zone refusé (non-divulgation, 403).
+     */
+    public function viewZone(User $user, Zone $zone): bool
+    {
+        return match ($user->role) {
+            RoleUtilisateur::Gestionnaire => true,
+            RoleUtilisateur::Collecteur => $user->zones()
+                ->where('zones.id', $zone->id)
                 ->exists(),
             RoleUtilisateur::Citoyen => false,
         };
