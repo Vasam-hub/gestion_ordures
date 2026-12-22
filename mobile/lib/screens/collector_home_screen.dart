@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../config/app_tokens.dart';
 import '../models/enums.dart';
@@ -9,7 +10,7 @@ import '../services/signalement_service.dart';
 import '../widgets/carte_signalement.dart';
 import 'login_screen.dart';
 
-/// Écran collecteur (Sprint 2 : US-04, US-05, US-06, US-10).
+/// Écran collecteur (Sprint 2 : US-04, US-05, US-06, US-10, US-23).
 ///
 /// Liste les signalements des zones affectées au collecteur. Le périmètre est
 /// filtré côté serveur (RM-06) : aucun zone_id n'est envoyé. Tri par ancienneté
@@ -23,6 +24,7 @@ class CollectorHomeScreen extends StatefulWidget {
     super.key,
     this.signalementService,
     this.authService,
+    this.mapLauncher,
   });
 
   /// Injection optionnelle, réservée aux tests widget. En production ces
@@ -30,6 +32,10 @@ class CollectorHomeScreen extends StatefulWidget {
   /// `const CollectorHomeScreen()` existants restent valides.
   final SignalementService? signalementService;
   final AuthService? authService;
+
+  /// Ouverture de cartes injectable (US-23). En production null : l'écran
+  /// appelle url_launcher. En test, un faux évite le canal plateforme.
+  final Future<bool> Function(double latitude, double longitude)? mapLauncher;
 
   @override
   State<CollectorHomeScreen> createState() => _CollectorHomeScreenState();
@@ -179,6 +185,49 @@ class _CollectorHomeScreenState extends State<CollectorHomeScreen> {
     }
   }
 
+  /// US-23 : ouvre l'application de cartes sur le point du signalement.
+  ///
+  /// URL HTTPS plutôt que le schéma geo: : elle fonctionne sur Android et sur
+  /// Chrome, ce qui permet l'itération visuelle (D19). Pas de canLaunchUrl :
+  /// elle exigerait des entrées < queries > dans AndroidManifest.xml.
+  /// Ce n'est pas un calcul d'itinéraire (US-18 Won't, US-28 au Sprint 3).
+  Future<void> _ouvrirDansMaps(Signalement signalement) async {
+    final latitude = signalement.latitude;
+    final longitude = signalement.longitude;
+    if (latitude == null || longitude == null) return;
+
+    setState(() {
+      _errorMessage = null;
+    });
+
+    try {
+      final launcher = widget.mapLauncher;
+      final opened = launcher != null
+          ? await launcher(latitude, longitude)
+          : await launchUrl(
+              Uri.https('www.google.com', '/maps/search/', {
+                'api': '1',
+                'query': '$latitude,$longitude',
+              }),
+              mode: LaunchMode.externalApplication,
+            );
+
+      if (!mounted) return;
+      if (!opened) {
+        setState(() {
+          _errorMessage =
+              "Impossible d'ouvrir l'application de cartes sur cet appareil.";
+        });
+      }
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _errorMessage =
+            "Impossible d'ouvrir l'application de cartes sur cet appareil.";
+      });
+    }
+  }
+
   Future<void> _logout() async {
     await _authService.logout();
     await _redirectToLogin();
@@ -249,6 +298,7 @@ class _CollectorHomeScreenState extends State<CollectorHomeScreen> {
           actionLabel: _actionLabel(signalement.statut),
           onAction: busy ? null : () => _changerStatut(signalement),
           isActionLoading: _actionInProgressId == signalement.id,
+          onOpenMaps: () => _ouvrirDansMaps(signalement),
         );
       }).toList(),
     );

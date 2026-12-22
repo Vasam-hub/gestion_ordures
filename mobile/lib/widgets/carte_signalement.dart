@@ -12,7 +12,7 @@ import '../models/signalement.dart';
 /// Design System §5.3 : fond surface, bordure fine, rayon radius.md,
 /// padding space.4. Contenu : zone (titre), description si présente, badge de
 /// statut, date relative. Action collecteur : un seul bouton primaire en bas
-/// de carte (P3).
+/// de carte (P3). « Ouvrir dans Maps » (US-23) est secondaire, sous le primaire.
 class CarteSignalement extends StatelessWidget {
   const CarteSignalement({
     super.key,
@@ -21,6 +21,7 @@ class CarteSignalement extends StatelessWidget {
     this.actionLabel,
     this.onAction,
     this.isActionLoading = false,
+    this.onOpenMaps,
   });
 
   final Signalement signalement;
@@ -40,6 +41,11 @@ class CarteSignalement extends StatelessWidget {
   /// True pendant l'appel PATCH de cette carte : spinner et bouton désactivé.
   final bool isActionLoading;
 
+  /// Callback « Ouvrir dans Maps » (US-23). Fourni uniquement par l'écran
+  /// collecteur. Le bouton n'apparaît que si le signalement porte les deux
+  /// coordonnées (RM-17 : les deux ou aucun).
+  final VoidCallback? onOpenMaps;
+
   /// Date relative (Design System §5.3 : « il y a 2 h »).
   static String formatDateRelative(DateTime date) {
     final diff = DateTime.now().difference(date);
@@ -55,6 +61,12 @@ class CarteSignalement extends StatelessWidget {
     final theme = Theme.of(context);
     final description = signalement.description;
     final hasAction = actionLabel != null;
+
+    // RM-17 : les deux coordonnées ou aucune. Le bouton Maps n'apparaît que
+    // si le point est localisable et si l'écran demande cette action.
+    final hasCoordinates =
+        signalement.latitude != null && signalement.longitude != null;
+    final showMaps = onOpenMaps != null && hasCoordinates;
 
     return Card(
       margin: const EdgeInsets.only(bottom: AppTokens.space3),
@@ -102,6 +114,18 @@ class CarteSignalement extends StatelessWidget {
                           child: CircularProgressIndicator(),
                         )
                       : Text(actionLabel!),
+                ),
+              ),
+            ],
+            if (showMaps) ...[
+              const SizedBox(height: AppTokens.space2),
+              SizedBox(
+                width: double.infinity,
+                // Secondaire : transparent + bordure, pas de bleu (P3).
+                child: OutlinedButton.icon(
+                  onPressed: onOpenMaps,
+                  icon: Icon(Icons.map, size: AppTokens.iconMd),
+                  label: const Text('Ouvrir dans Maps'),
                 ),
               ),
             ],

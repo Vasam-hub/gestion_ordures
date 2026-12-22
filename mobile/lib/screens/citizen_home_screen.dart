@@ -95,8 +95,7 @@ class _CitizenHomeScreenState extends State<CitizenHomeScreen> {
       if (!mounted) return;
       setState(() {
         _isLoadingZones = false;
-        _errorMessage =
-            'Impossible de charger les zones. Vérifiez que le serveur est démarré.';
+        _errorMessage = 'Impossible de charger les zones. Vérifiez que le serveur est démarré.';
       });
     }
   }
@@ -140,8 +139,7 @@ class _CitizenHomeScreenState extends State<CitizenHomeScreen> {
         if (!mounted) return;
         setState(() {
           _isLoadingPosition = false;
-          _errorMessage =
-              'La localisation est désactivée sur votre appareil. Activez-la dans les paramètres.';
+          _errorMessage = 'La localisation est désactivée sur votre appareil. Activez-la dans les paramètres.';
         });
         return;
       }
@@ -156,8 +154,7 @@ class _CitizenHomeScreenState extends State<CitizenHomeScreen> {
         if (!mounted) return;
         setState(() {
           _isLoadingPosition = false;
-          _errorMessage =
-              'Permission de localisation refusée. Vous pouvez signaler sans position GPS.';
+          _errorMessage = 'Permission de localisation refusée. Vous pouvez signaler sans position GPS.';
         });
         return;
       }
@@ -166,8 +163,7 @@ class _CitizenHomeScreenState extends State<CitizenHomeScreen> {
         if (!mounted) return;
         setState(() {
           _isLoadingPosition = false;
-          _errorMessage =
-              'Permission de localisation refusée de façon permanente. Activez-la dans les paramètres de l\'application.';
+          _errorMessage = 'Permission de localisation refusée de façon permanente. Activez-la dans les paramètres de l\'application.';
         });
         return;
       }
@@ -189,8 +185,7 @@ class _CitizenHomeScreenState extends State<CitizenHomeScreen> {
       if (!mounted) return;
       setState(() {
         _isLoadingPosition = false;
-        _errorMessage =
-            'Impossible de récupérer la position GPS. Vous pouvez signaler sans position.';
+        _errorMessage = 'Impossible de récupérer la position GPS. Vous pouvez signaler sans position.';
       });
     }
   }
@@ -248,8 +243,7 @@ class _CitizenHomeScreenState extends State<CitizenHomeScreen> {
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        _errorMessage =
-            'Impossible de joindre le serveur. Vérifiez votre connexion, puis réessayez.';
+        _errorMessage = 'Impossible de joindre le serveur. Vérifiez votre connexion, puis réessayez.';
       });
     } finally {
       if (mounted) {
@@ -311,7 +305,11 @@ class _CitizenHomeScreenState extends State<CitizenHomeScreen> {
         padding: const EdgeInsets.all(AppTokens.space5),
         child: Column(
           children: [
-            Icon(Icons.inbox, size: AppTokens.iconLg, color: AppTokens.textMuted),
+            Icon(
+              Icons.inbox,
+              size: AppTokens.iconLg,
+              color: AppTokens.textMuted,
+            ),
             const SizedBox(height: AppTokens.space3),
             Text(
               "Aucun signalement pour l'instant.",
@@ -366,7 +364,10 @@ class _CitizenHomeScreenState extends State<CitizenHomeScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text('Nouveau signalement', style: theme.textTheme.titleLarge),
+                  Text(
+                    'Nouveau signalement',
+                    style: theme.textTheme.titleLarge,
+                  ),
                   const SizedBox(height: AppTokens.space4),
 
                   if (_errorMessage != null) ...[
@@ -447,7 +448,9 @@ class _CitizenHomeScreenState extends State<CitizenHomeScreen> {
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
                         : Icon(
-                            hasPosition ? Icons.location_on : Icons.location_off,
+                            hasPosition
+                                ? Icons.location_on
+                                : Icons.location_off,
                             size: AppTokens.iconMd,
                           ),
                     label: Text(
