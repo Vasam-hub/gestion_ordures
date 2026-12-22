@@ -9,8 +9,10 @@ import '../services/auth_service.dart';
 import '../services/signalement_service.dart';
 import '../widgets/carte_signalement.dart';
 import 'login_screen.dart';
+import 'tournee_suggestion_screen.dart';
 
-/// Écran collecteur (Sprint 2 : US-04, US-05, US-06, US-10, US-23).
+/// Écran collecteur (Sprint 2 : US-04, US-05, US-06, US-10, US-23 ;
+/// Sprint 3 : accès à US-28).
 ///
 /// Liste les signalements des zones affectées au collecteur. Le périmètre est
 /// filtré côté serveur (RM-06) : aucun zone_id n'est envoyé. Tri par ancienneté
@@ -189,8 +191,7 @@ class _CollectorHomeScreenState extends State<CollectorHomeScreen> {
   ///
   /// URL HTTPS plutôt que le schéma geo: : elle fonctionne sur Android et sur
   /// Chrome, ce qui permet l'itération visuelle (D19). Pas de canLaunchUrl :
-  /// elle exigerait des entrées < queries > dans AndroidManifest.xml.
-  /// Ce n'est pas un calcul d'itinéraire (US-18 Won't, US-28 au Sprint 3).
+  /// elle exigerait des entrées queries dans AndroidManifest.xml.
   Future<void> _ouvrirDansMaps(Signalement signalement) async {
     final latitude = signalement.latitude;
     final longitude = signalement.longitude;
@@ -226,6 +227,16 @@ class _CollectorHomeScreenState extends State<CollectorHomeScreen> {
             "Impossible d'ouvrir l'application de cartes sur cet appareil.";
       });
     }
+  }
+
+  /// Accès à l'itinéraire suggéré (US-28). Navigation empilée : le bouton back
+  /// de l'AppBar ramène sur la liste des signalements. Ce n'est pas une
+  /// transition d'authentification, donc D20 ne s'applique pas ici.
+  void _ouvrirItineraire() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const TourneeSuggestionScreen()),
+    );
   }
 
   Future<void> _logout() async {
@@ -312,6 +323,13 @@ class _CollectorHomeScreenState extends State<CollectorHomeScreen> {
       appBar: AppBar(
         title: const Text('Espace collecteur'),
         actions: [
+          // Icône de navigation, pas une action primaire (P3). Cible 48 px
+          // par défaut, donc ≥ 44 px (P8). Le tooltip porte le libellé.
+          IconButton(
+            icon: const Icon(Icons.route),
+            onPressed: _ouvrirItineraire,
+            tooltip: 'Itinéraire suggéré',
+          ),
           IconButton(
             icon: const Icon(Icons.refresh),
             onPressed: _isRefreshing ? null : () => _loadSignalements(),
