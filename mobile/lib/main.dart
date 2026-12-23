@@ -1,122 +1,115 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'config/app_theme.dart';
+import 'models/enums.dart';
+import 'models/user.dart';
+import 'screens/citizen_home_screen.dart';
+import 'screens/collector_home_screen.dart';
+import 'screens/login_screen.dart';
+import 'services/api_client.dart';
+import 'services/auth_service.dart';
+
+/// État de connexion. Sert uniquement à décider l'écran initial au démarrage.
+/// Ensuite, la navigation est portée par les écrans via Navigator (Sprint 1).
+enum AuthState { loading, authenticated, unauthenticated }
+
 void main() {
-  runApp(const MyApp());
+  // Requis avant tout usage de plugin (flutter_secure_storage) au démarrage.
+  WidgetsFlutterBinding.ensureInitialized();
+  runApp(const GestionOrduresApp());
 }
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+class GestionOrduresApp extends StatefulWidget {
+  const GestionOrduresApp({super.key});
 
-  // This widget is the root of your application.
   @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Flutter Demo',
-      theme: ThemeData(
-        // This is the theme of your application.
-        //
-        // TRY THIS: Try running your application with "flutter run". You'll see
-        // the application has a purple toolbar. Then, without quitting the app,
-        // try changing the seedColor in the colorScheme below to Colors.green
-        // and then invoke "hot reload" (save your changes or press the "hot
-        // reload" button in a Flutter-supported IDE, or press "r" if you used
-        // the command line to start the app).
-        //
-        // Notice that the counter didn't reset back to zero; the application
-        // state is not lost during the reload. To reset the state, use hot
-        // restart instead.
-        //
-        // This works for code too, not just values: Most code changes can be
-        // tested with just a hot reload.
-        colorScheme: .fromSeed(seedColor: Colors.deepPurple),
-      ),
-      home: const MyHomePage(title: 'Flutter Demo Home Page'),
-    );
+  State<GestionOrduresApp> createState() => _GestionOrduresAppState();
+}
+
+class _GestionOrduresAppState extends State<GestionOrduresApp> {
+  AuthState _authState = AuthState.loading;
+  User? _currentUser;
+
+  @override
+  void initState() {
+    super.initState();
+    _bootstrap();
   }
-}
 
-class MyHomePage extends StatefulWidget {
-  const MyHomePage({super.key, required this.title});
-
-  // This widget is the home page of your application. It is stateful, meaning
-  // that it has a State object (defined below) that contains fields that affect
-  // how it looks.
-
-  // This class is the configuration for the state. It holds the values (in this
-  // case the title) provided by the parent (in this case the App widget) and
-  // used by the build method of the State. Fields in a Widget subclass are
-  // always marked "final".
-
-  final String title;
-
-  @override
-  State<MyHomePage> createState() => _MyHomePageState();
-}
-
-class _MyHomePageState extends State<MyHomePage> {
-  int _counter = 0;
-
-  void _incrementCounter() {
+  /// Restaure la session une seule fois, puis fige l'écran initial.
+  /// Après ce setState, plus aucun setState ici : les écrans naviguent seuls.
+  Future<void> _bootstrap() async {
+    final User? user = await _restoreSession();
+    if (!mounted) return;
     setState(() {
-      // This call to setState tells the Flutter framework that something has
-      // changed in this State, which causes it to rerun the build method below
-      // so that the display can reflect the updated values. If we changed
-      // _counter without calling setState(), then the build method would not be
-      // called again, and so nothing would appear to happen.
-      _counter++;
+      _currentUser = user;
+      _authState = user == null
+          ? AuthState.unauthenticated
+          : AuthState.authenticated;
     });
   }
 
+  /// Retourne l'utilisateur connecté, ou null si la session n'est pas restaurable.
+  ///
+  /// Toute erreur (token expiré, serveur éteint, réseau, CORS) nettoie le token
+  /// local et renvoie null : on retombe sur la connexion au lieu de crasher.
+
+  /// Retourne l'utilisateur connecté, ou null si la session n'est pas restaurable.
+  ///
+  /// Tout est enveloppé : hasToken() comme me() peuvent échouer si le stockage
+  /// sécurisé est indisponible. Aucun cas ne doit faire échouer le démarrage.
+  ///
+  Future<User?> _restoreSession() async {
+    try {
+      if (!await AuthService.instance.hasToken()) return null;
+
+      final user = await AuthService.instance.me();
+
+      // Le gestionnaire pilote via le dashboard Blade : pas d'accès mobile.
+      if (user.role == RoleUtilisateur.gestionnaire) {
+        await ApiClient.instance.clearToken();
+        return null;
+      }
+      return user;
+    } catch (_) {
+      await ApiClient.instance.clearToken();
+      return null;
+    }
+  }
+
+  /// Écran initial selon l'état de connexion.
+  Widget _home() {
+    switch (_authState) {
+      case AuthState.loading:
+        return const _SplashScreen();
+      case AuthState.unauthenticated:
+        return const LoginScreen();
+      case AuthState.authenticated:
+        // _currentUser est non nul dès que _authState == authenticated.
+        return _currentUser!.role == RoleUtilisateur.collecteur
+            ? const CollectorHomeScreen()
+            : const CitizenHomeScreen();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    // This method is rerun every time setState is called, for instance as done
-    // by the _incrementCounter method above.
-    //
-    // The Flutter framework has been optimized to make rerunning build methods
-    // fast, so that you can just rebuild anything that needs updating rather
-    // than having to individually change instances of widgets.
-    return Scaffold(
-      appBar: AppBar(
-        // TRY THIS: Try changing the color here to a specific color (to
-        // Colors.amber, perhaps?) and trigger a hot reload to see the AppBar
-        // change color while the other colors stay the same.
-        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-        // Here we take the value from the MyHomePage object that was created by
-        // the App.build method, and use it to set our appbar title.
-        title: Text(widget.title),
-      ),
-      body: Center(
-        // Center is a layout widget. It takes a single child and positions it
-        // in the middle of the parent.
-        child: Column(
-          // Column is also a layout widget. It takes a list of children and
-          // arranges them vertically. By default, it sizes itself to fit its
-          // children horizontally, and tries to be as tall as its parent.
-          //
-          // Column has various properties to control how it sizes itself and
-          // how it positions its children. Here we use mainAxisAlignment to
-          // center the children vertically; the main axis here is the vertical
-          // axis because Columns are vertical (the cross axis would be
-          // horizontal).
-          //
-          // TRY THIS: Invoke "debug painting" (choose the "Toggle Debug Paint"
-          // action in the IDE, or press "p" in the console), to see the
-          // wireframe for each widget.
-          mainAxisAlignment: .center,
-          children: [
-            const Text('You have pushed the button this many times:'),
-            Text(
-              '$_counter',
-              style: Theme.of(context).textTheme.headlineMedium,
-            ),
-          ],
-        ),
-      ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _incrementCounter,
-        tooltip: 'Increment',
-        child: const Icon(Icons.add),
-      ),
+    return MaterialApp(
+      title: 'Gestion des ordures',
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.light,
+      themeMode: ThemeMode.light, // thème clair uniquement au MVP (§3.6)
+      home: _home(),
     );
+  }
+}
+
+/// Écran d'attente minimaliste pendant la restauration de session.
+class _SplashScreen extends StatelessWidget {
+  const _SplashScreen();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Scaffold(body: Center(child: CircularProgressIndicator()));
   }
 }

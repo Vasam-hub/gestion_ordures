@@ -1,0 +1,35 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    /**
+     * Run the migrations.
+     */
+    public function up(): void
+    {
+               Schema::create('zones', function (Blueprint $table) {
+            $table->id();
+            // Unicité insensible à la casse grâce à utf8mb4_unicode_ci (RM-07).
+            $table->string('nom', 100)->unique();
+            $table->text('description')->nullable();
+            $table->boolean('actif')->default(true);
+            $table->softDeletes();
+            $table->timestamps();
+
+            $table->index('actif');
+            $table->index('deleted_at');
+        });
+    }
+
+    /**
+     * Reverse the migrations.
+     */
+    public function down(): void
+    {
+        Schema::dropIfExists('zones');
+    }
+};

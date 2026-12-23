@@ -1,8 +1,19 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Accès réseau requis pour appeler l'API (y compris en release). -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+
+    <!-- Permissions de localisation pour US-14 (Utiliser ma position).
+         Seules les permissions de premier plan sont demandées : la localisation
+         est ponctuelle au moment du signalement, pas en arrière-plan.
+         Voir 07_ARCHITECTURE.md section 9 pour la documentation de cette exception. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+
     <application
         android:label="mobile"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:usesCleartextTraffic="true">
         <activity
             android:name=".MainActivity"
             android:exported="true"

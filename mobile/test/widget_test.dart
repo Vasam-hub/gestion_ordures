@@ -1,30 +1,49 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mobile/config/app_theme.dart';
+import 'package:mobile/screens/login_screen.dart';
 
-import 'package:mobile/main.dart';
-
+/// Tests de fumée du Sprint 1.
+///
+/// On teste les écrans directement, enveloppés dans un MaterialApp thémé,
+/// plutôt que GestionOrduresApp : le boot de l'app lit le stockage sécurisé
+/// (plugin absent en test) et affiche un spinner animé qui empêche
+/// pumpAndSettle de se stabiliser.
+///
+/// Aucun appel réseau n'est déclenché : les écrans n'appellent l'API qu'à la
+/// soumission du formulaire.
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  Widget wrap(Widget child) {
+    return MaterialApp(theme: AppTheme.light, home: child);
+  }
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+  testWidgets('le formulaire de connexion affiche ses champs et ses actions', (
+    tester,
+  ) async {
+    await tester.pumpWidget(wrap(const LoginScreen()));
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+    // Deux champs : email et mot de passe.
+    expect(find.byType(TextFormField), findsNWidgets(2));
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    // Labels toujours présents (P8) : le placeholder ne sert pas d'étiquette.
+    expect(find.text('Adresse email'), findsOneWidget);
+    expect(find.text('Mot de passe'), findsOneWidget);
+
+    // Action primaire unique (P3) et lien secondaire.
+    expect(find.text('Se connecter'), findsOneWidget);
+    expect(find.text('Créer un compte'), findsOneWidget);
+  });
+
+  testWidgets('le lien Créer un compte ouvre le formulaire d\'inscription', (
+    tester,
+  ) async {
+    await tester.pumpWidget(wrap(const LoginScreen()));
+
+    await tester.tap(find.text('Créer un compte'));
+    await tester.pumpAndSettle();
+
+    // Libellés propres à RegisterScreen : confirment la navigation.
+    expect(find.text("S'inscrire"), findsOneWidget);
+    expect(find.text('Confirmer le mot de passe'), findsOneWidget);
   });
 }
